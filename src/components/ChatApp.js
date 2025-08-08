@@ -1,0 +1,133 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import { io } from "socket.io-client";
+
+export default function ChatApp({ onBack }) {
+  const [socket, setSocket] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [inputMessage, setInputMessage] = useState("");
+  const [isConnected, setIsConnected] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    // Initialize socket connection
+    const socketIo = io();
+
+    socketIo.on("connect", () => {
+      console.log("Connected to server");
+      setIsConnected(true);
+      setCurrentUserId(socketIo.id);
+    });
+
+    socketIo.on("disconnect", () => {
+      console.log("Disconnected from server");
+      setIsConnected(false);
+    });
+
+    socketIo.on("chat message", (messageData) => {
+      console.log("Client: New Message:", messageData);
+      const newMessage = {
+        id: Date.now().toString() + Math.random(),
+        text: messageData.text,
+        timestamp: messageData.timestamp,
+        senderId: messageData.senderId,
+        isOwnMessage: messageData.senderId === socketIo.id,
+      };
+      setMessages((prev) => [...prev, newMessage]);
+    });
+
+    setSocket(socketIo);
+
+    // Cleanup on unmount
+    return () => {
+      socketIo.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    // Auto scroll to bottom when new messages arrive
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (inputMessage.trim() !== "" && socket) {
+      socket.emit("chat message", inputMessage);
+      setInputMessage("");
+    }
+  };
+
+  return (
+    <div className="h-full w-full flex flex-col bg-white/90" style={{ minWidth: 260, width: '100%', height: '100%' }}>
+      {/* Header */}
+      <div className="grid grid-cols-3 items-center px-4 py-2 border-b border-gray-200 bg-white/95">
+        {/* Title on the left */}
+        <span className="font-bold text-lg text-blue-700 tracking-wide justify-self-start">Messages</span>
+        {/* Connection status in the center */}
+        <span className={`text-xs font-semibold px-2 py-1 rounded-full shadow transition-all duration-300 justify-self-center ${
+          isConnected
+            ? 'bg-green-100 text-green-700 border border-green-200'
+            : 'bg-red-100 text-red-700 border border-red-200 animate-pulse'
+        }`}>
+          {isConnected ? 'Connected' : 'Disconnected'}
+        </span>
+        {/* Close button on the right */}
+        <span className="justify-self-end bg-green-500">
+          {onBack && (
+            <button onClick={onBack} className="text-black hover:text-blue-600 transition-colors text-lg font-bold">✕</button>
+          )}
+        </span>
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-2 scrollbar-thin scrollbar-thumb-blue-200" style={{ maxHeight: 'calc(100vh - 110px)' }}>
+        {messages.length === 0 && (
+          <div className="text-center text-gray-400 italic mt-10 text-xs">No messages yet. Start the conversation! 💬</div>
+        )}
+        <ul className="space-y-2">
+          {messages.map((message) => (
+            <li
+              key={message.id}
+              className={`px-3 py-2 rounded-lg text-sm max-w-[90%] break-words shadow-sm border transition-all duration-200
+                ${message.isOwnMessage ? 'bg-blue-500 text-white ml-auto mr-0 border-blue-400' : 'bg-gray-100 text-gray-800 ml-0 mr-auto border-gray-200'}`}
+            >
+              <span>{message.text}</span>
+              <div className={`text-[10px] mt-1 ${message.isOwnMessage ? 'text-blue-100' : 'text-gray-500'}`}>{new Date(message.timestamp).toLocaleTimeString()}</div>
+            </li>
+          ))}
+        </ul>
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input */}
+      <form onSubmit={handleSubmit} className="w-full px-2 pb-2 pt-1">
+        <div className="flex gap-2 items-center bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-sm">
+          <input
+            type="text"
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            placeholder="Type a message..."
+            required
+            className="flex-1 h-9 px-3 border-none focus:outline-none bg-transparent text-sm text-gray-800 placeholder-gray-400"
+            disabled={!isConnected}
+            maxLength={300}
+          />
+          <button
+            type="submit"
+            disabled={!isConnected || inputMessage.trim() === ""}
+            title="Send message"
+            aria-label="Send message"
+            className="w-9 h-9 flex items-center justify-center rounded-md bg-blue-500 hover:bg-blue-600 text-white disabled:bg-gray-300 disabled:text-gray-400 transition-all"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
