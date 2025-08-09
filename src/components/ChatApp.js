@@ -61,23 +61,23 @@ export default function ChatApp({ onBack }) {
   };
 
   return (
-    <div className="h-full w-full flex flex-col bg-white/90" style={{ minWidth: 260, width: '100%', height: '100%' }}>
+    <div className="h-full w-full flex flex-col bg-white/90 dark:bg-gray-800/90" style={{ minWidth: 260, width: '100%', height: '100%' }}>
       {/* Header */}
-      <div className="grid grid-cols-3 items-center px-4 py-2 border-b border-gray-200 bg-white/95">
+      <div className="grid grid-cols-3 items-center px-4 py-2 border-b border-gray-200 dark:border-gray-700 bg-white/95 dark:bg-gray-800/95">
         {/* Title on the left */}
-        <span className="font-bold text-lg text-blue-700 tracking-wide justify-self-start">Messages</span>
+        <span className="font-bold text-lg text-blue-700 dark:text-blue-400 tracking-wide justify-self-start">Messages</span>
         {/* Connection status in the center */}
         <span className={`text-xs font-semibold px-2 py-1 rounded-full shadow transition-all duration-300 justify-self-center ${
           isConnected
-            ? 'bg-green-100 text-green-700 border border-green-200'
-            : 'bg-red-100 text-red-700 border border-red-200 animate-pulse'
+            ? 'bg-green-100 text-green-700 border border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800'
+            : 'bg-red-100 text-red-700 border border-red-200 animate-pulse dark:bg-red-900/30 dark:text-red-400 dark:border-red-800'
         }`}>
           {isConnected ? 'Connected' : 'Disconnected'}
         </span>
         {/* Close button on the right */}
-        <span className="justify-self-end bg-green-500">
+        <span className="justify-self-end">
           {onBack && (
-            <button onClick={onBack} className="text-black hover:text-blue-600 transition-colors text-lg font-bold">✕</button>
+            <button onClick={onBack} className="text-black hover:text-blue-600 dark:text-white dark:hover:text-blue-400 transition-colors text-lg font-bold">✕</button>
           )}
         </span>
       </div>
@@ -85,17 +85,17 @@ export default function ChatApp({ onBack }) {
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-2 py-3 space-y-2 scrollbar-thin scrollbar-thumb-blue-200" style={{ maxHeight: 'calc(100vh - 110px)' }}>
         {messages.length === 0 && (
-          <div className="text-center text-gray-400 italic mt-10 text-xs">No messages yet. Start the conversation! 💬</div>
+          <div className="text-center text-gray-400 dark:text-gray-500 italic mt-10 text-xs">No messages yet. Start the conversation! 💬</div>
         )}
         <ul className="space-y-2">
           {messages.map((message) => (
             <li
               key={message.id}
               className={`px-3 py-2 rounded-lg text-sm max-w-[90%] break-words shadow-sm border transition-all duration-200
-                ${message.isOwnMessage ? 'bg-blue-500 text-white ml-auto mr-0 border-blue-400' : 'bg-gray-100 text-gray-800 ml-0 mr-auto border-gray-200'}`}
+                ${message.isOwnMessage ? 'bg-blue-500 text-white ml-auto mr-0 border-blue-400' : 'bg-gray-100 text-gray-800 ml-0 mr-auto border-gray-200 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600'}`}
             >
               <span>{message.text}</span>
-              <div className={`text-[10px] mt-1 ${message.isOwnMessage ? 'text-blue-100' : 'text-gray-500'}`}>{new Date(message.timestamp).toLocaleTimeString()}</div>
+              <div className={`text-[10px] mt-1 ${message.isOwnMessage ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400'}`}>{new Date(message.timestamp).toLocaleTimeString()}</div>
             </li>
           ))}
         </ul>
@@ -104,14 +104,14 @@ export default function ChatApp({ onBack }) {
 
       {/* Input */}
       <form onSubmit={handleSubmit} className="w-full px-2 pb-2 pt-1">
-        <div className="flex gap-2 items-center bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-sm">
+        <div className="flex gap-2 items-center bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1 shadow-sm">
           <input
             type="text"
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
             placeholder="Type a message..."
             required
-            className="flex-1 h-9 px-3 border-none focus:outline-none bg-transparent text-sm text-gray-800 placeholder-gray-400"
+            className="flex-1 h-9 px-3 border-none focus:outline-none bg-transparent text-sm text-gray-800 placeholder-gray-400 dark:text-gray-200 dark:placeholder-gray-500"
             disabled={!isConnected}
             maxLength={300}
           />
@@ -120,7 +120,7 @@ export default function ChatApp({ onBack }) {
             disabled={!isConnected || inputMessage.trim() === ""}
             title="Send message"
             aria-label="Send message"
-            className="w-9 h-9 flex items-center justify-center rounded-md bg-blue-500 hover:bg-blue-600 text-white disabled:bg-gray-300 disabled:text-gray-400 transition-all"
+            className="w-9 h-9 flex items-center justify-center rounded-md bg-blue-500 hover:bg-blue-600 text-white disabled:bg-gray-300 disabled:text-gray-400 transition-all dark:disabled:bg-gray-700 dark:disabled:text-gray-500"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />

@@ -11,21 +11,22 @@ import {
   SignedOut,
   UserButton,
 } from '@clerk/nextjs'
+import ThemeToggle from "@/components/ThemeToggle";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <nav className="bg-gray-400/30 shadow">
+    <nav className="bg-gray-400/30 dark:bg-gray-800/30 shadow">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
-          <Link href="#" className="text-xl font-semibold text-gray-800">
+          <Link href="#" className="text-xl font-semibold text-gray-800 dark:text-gray-200">
             Navbar
           </Link>
           <div className="lg:hidden">
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="text-gray-800 focus:outline-none"
+              className="text-gray-800 dark:text-gray-200 focus:outline-none"
               aria-label="Toggle navigation"
             >
               <svg
@@ -54,19 +55,22 @@ const Navbar = () => {
           </div>
           <ul className="hidden lg:flex space-x-6 justify-end items-center">
             <li>
-              <Link href="#" className="text-gray-800 hover:text-blue-600 font-medium">
+              <Link href="#" className="text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
                 Home
               </Link>
             </li>
             <li>
-              <Link href="#" className="text-gray-800 hover:text-blue-600 font-medium">
+              <Link href="#" className="text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
                 Features
               </Link>
             </li>
             <li>
-              <Link href="#" className="text-gray-800 hover:text-blue-600 font-medium">
-                Pricing
+              <Link href="/profile" className="text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
+                Profile
               </Link>
+            </li>
+            <li>
+              <ThemeToggle />
             </li>
             <li>
               <header className="flex justify-end items-center p-4 gap-4 h-16">
@@ -89,17 +93,17 @@ const Navbar = () => {
           <div className="lg:hidden mt-2">
             <ul className="space-y-2">
               <li>
-                <Link href="#" className="block text-gray-800 hover:text-blue-600 font-medium">
+                <Link href="#" className="block text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
                   Home
                 </Link>
               </li>
               <li>
-                <Link href="#" className="block text-gray-800 hover:text-blue-600 font-medium">
+                <Link href="#" className="block text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
                   Features
                 </Link>
               </li>
               <li>
-                <Link href="#" className="block text-gray-800 hover:text-blue-600 font-medium">
+                <Link href="#" className="block text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
                   Pricing
                 </Link>
               </li>
@@ -107,6 +111,11 @@ const Navbar = () => {
                 <span className="block text-gray-400 font-medium cursor-not-allowed">
                   Disabled
                 </span>
+              </li>
+              <li>
+                <div className="pt-2">
+                  <ThemeToggle />
+                </div>
               </li>
             </ul>
           </div>

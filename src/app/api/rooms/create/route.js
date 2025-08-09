@@ -34,13 +34,16 @@ export async function POST(request) {
       // Use userId from frontend (authenticated user)
       creatorId = frontendUserId;
       useClerk = true;
+      console.log("🔍 Using frontendUserId:", frontendUserId);
     } else if (userId) {
       // Fallback to auth() result
       creatorId = userId;
       useClerk = true;
+      console.log("🔍 Using auth userId:", userId);
     } else if (guestId) {
       // Use guestId for guest users
       creatorId = guestId;
+      console.log("🔍 Using guestId:", guestId);
     }
 
     const adminId = creatorId; // Admin is always the creator
@@ -90,6 +93,36 @@ export async function POST(request) {
     console.log("🔍 Room data to be inserted:", roomData);
 
     const result = await collection.insertOne(roomData);
+
+    // Update streak for authenticated users
+    if (creatorId && !guestId) {
+      try {
+        console.log("🔍 Attempting to update streak for user:", creatorId);
+        // Call the streak API to update user's streak
+        const streakResponse = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/api/streak`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Calcutta' }),
+            userId: creatorId
+          }),
+        });
+        
+        console.log("🔍 Streak API response status:", streakResponse.status);
+        if (!streakResponse.ok) {
+          const errorText = await streakResponse.text();
+          console.error("Failed to update streak:", errorText);
+        } else {
+          console.log("🔍 Streak updated successfully for user:", creatorId);
+        }
+      } catch (streakError) {
+        console.error("Error updating streak:", streakError);
+      }
+    } else {
+      console.log("🔍 Skipping streak update - creatorId:", creatorId, "guestId:", guestId);
+    }
 
     return NextResponse.json({
       success: true,

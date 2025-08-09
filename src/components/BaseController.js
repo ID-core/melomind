@@ -1,5 +1,6 @@
 "use client";
 import React from 'react';
+import Timer from "@/components/Timer.js";
 
 const BaseController = ({ 
   onEndCall = () => {}, 
@@ -11,7 +12,8 @@ const BaseController = ({
   isChatOpen = false
 }) => {
   return (
-    <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-20">
+    <div className="absolute bottom-8 left-1/2 flex justify-between items-center transform -translate-x-1/2 z-20">
+      <Timer />
       <div className="flex items-center space-x-4 bg-black bg-opacity-80 backdrop-blur-xl rounded-full p-4 border border-gray-400 border-opacity-50 shadow-2xl">
 
         {/* End Call Button */}

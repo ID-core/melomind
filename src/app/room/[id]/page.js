@@ -6,7 +6,7 @@ import io from "socket.io-client";
 import { useUser } from "@clerk/nextjs";
 import BaseController from "../../../components/BaseController";
 import ChatApp from "../../../components/ChatApp";
-// import ChatGPTWidget from "../../../components/ChatGPTWidget";
+
 
 const musicCategories = {
   rain: {
@@ -699,17 +699,17 @@ const Page = () => {
 
                 {/* Notes Panel */}
                 {isNotesOpen && (
-                  <div className="absolute top-16 left-0 w-96 h-[500px] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl">
+                  <div className="absolute top-16 left-0 w-96 h-[500px] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl dark:bg-gray-900 dark:bg-opacity-90">
                     {/* Notes Header */}
                     <div className="flex justify-between items-start mb-4">
                       <div className="flex-1">
-                        <h3 className="text-xl font-bold text-white mb-2">
+                        <h3 className="text-xl font-bold text-white mb-2 dark:text-gray-200">
                           {" "}
                           Collaborative Notes
                         </h3>
 
                         {isSaving && (
-                          <div className="flex items-center space-x-1 text-xs text-blue-400 mt-2">
+                          <div className="flex items-center space-x-1 text-xs text-blue-400 mt-2 dark:text-blue-300">
                             <div className="animate-spin rounded-full h-3 w-3 border-b border-blue-400"></div>
                             <span>Saving...</span>
                           </div>
@@ -717,7 +717,7 @@ const Page = () => {
                       </div>
                       <button
                         onClick={() => setIsNotesOpen(false)}
-                        className="text-gray-400 hover:text-white transition-colors ml-4 flex-shrink-0"
+                        className="text-gray-400 hover:text-white transition-colors ml-4 flex-shrink-0 dark:text-gray-300 dark:hover:text-gray-100"
                       >
                         ✕
                       </button>
@@ -727,8 +727,8 @@ const Page = () => {
                     <div className="flex flex-col h-80">
                       {/* Currently Editing Indicator */}
                       {currentlyEditing.size > 0 && (
-                        <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0">
-                          <p className="text-blue-200 text-xs">
+                        <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
+                          <p className="text-blue-200 text-xs dark:text-blue-300">
                             Currently editing:{" "}
                             {Array.from(currentlyEditing)
                               .map((user) => user.userName)
@@ -740,20 +740,20 @@ const Page = () => {
                       {/* Access Control Message */}
                       {currentUser?.isGuest && (
                         <div
-                          className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg border border-blue-400 border-opacity-30 flex-shrink-0"
+                          className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg border border-blue-400 border-opacity-30 flex-shrink-0 dark:bg-blue-900/30 dark:border-blue-700"
                           style={{ maxWidth: 340 }}
                         >
                           <div className="text-center">
-                            <p className="text-blue-200 text-sm font-medium mb-1">
+                            <p className="text-blue-200 text-sm font-medium mb-1 dark:text-blue-300">
                               🔒 Want to edit notes? Please login first!
                             </p>
-                            <p className="text-blue-300 text-xs mb-2">
+                            <p className="text-blue-300 text-xs mb-2 dark:text-blue-400">
                               Guest users can view notes but need to sign in to
                               make edits
                             </p>
                             <button
                               onClick={() => (window.location.href = "/")}
-                              className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200"
+                              className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200 dark:bg-blue-700 dark:hover:bg-blue-600"
                             >
                               Go to Login
                             </button>
@@ -763,8 +763,8 @@ const Page = () => {
 
                       {/* View-Only Mode Message for all users */}
                       {!currentUser?.isGuest && roomSettings.isViewOnlyMode && (
-                        <div className="mb-2 p-2 bg-yellow-500 bg-opacity-20 rounded-lg flex-shrink-0">
-                          <p className="text-yellow-200 text-xs text-center">
+                        <div className="mb-2 p-2 bg-yellow-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-yellow-900/30">
+                          <p className="text-yellow-200 text-xs text-center dark:text-yellow-300">
                             This room is in view-only mode
                           </p>
                         </div>
@@ -776,7 +776,7 @@ const Page = () => {
                           <div className="flex items-center justify-center h-full">
                             <div className="text-center">
                               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-2"></div>
-                              <p className="text-gray-400 text-sm">
+                              <p className="text-gray-400 text-sm dark:text-gray-500">
                                 Loading notes...
                               </p>
                             </div>
@@ -793,7 +793,7 @@ const Page = () => {
                               !canEditNotes()
                                 ? "cursor-not-allowed opacity-60"
                                 : ""
-                            }`}
+                            } dark:bg-gray-700 dark:bg-opacity-50`}
                             style={{
                               pointerEvents: "auto",
                               minHeight: "200px",
@@ -822,12 +822,12 @@ const Page = () => {
                             className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors"
                             style={{ pointerEvents: "auto" }}
                           >
-                            � Open in Drive
+                             Open in Drive
                           </a>
                         )}
                       </div>
                       <p className="text-xs text-gray-500 mt-2">
-                        💡 Changes are automatically saved and synced with all
+                      - Changes are automatically saved and synced with all
                         room members
                       </p>
                     </div>
@@ -885,7 +885,7 @@ const Page = () => {
                     {/* Sound SVG Scroller Section */}
                     <div>
                       <h3 className="text-white font-semibold mb-2 text-sm">
-                        sound svg- scroller
+                        Sound
                       </h3>
                       <div className="flex items-center space-x-3">
                         <div className="text-white text-lg">🔊</div>
