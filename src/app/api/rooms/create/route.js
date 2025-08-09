@@ -5,13 +5,14 @@ import { auth } from "@clerk/nextjs/server";
 export async function POST(request) {
   let client;
   try {
-    const { type, password, roomName, guestId } = await request.json();
+    const { type, password, roomName, guestId, userId: frontendUserId } = await request.json();
 
     console.log("🔍 Room creation request:", {
       type,
       password,
       roomName,
       guestId,
+      frontendUserId,
     });
 
     let userId = null;
@@ -24,15 +25,24 @@ export async function POST(request) {
       // User not authenticated, continue with guest user
     }
 
-    // Only use Clerk userId if the user is actually signed in
+    // Use userId from frontend if provided (for authenticated users)
+    // Otherwise fallback to auth() result or guestId
     let useClerk = false;
+    let creatorId = null;
 
-    if (userId) {
+    if (frontendUserId) {
+      // Use userId from frontend (authenticated user)
+      creatorId = frontendUserId;
       useClerk = true;
+    } else if (userId) {
+      // Fallback to auth() result
+      creatorId = userId;
+      useClerk = true;
+    } else if (guestId) {
+      // Use guestId for guest users
+      creatorId = guestId;
     }
 
-    // Whoever creates the room becomes the admin (whether logged in or guest)
-    const creatorId = useClerk ? userId : guestId;
     const adminId = creatorId; // Admin is always the creator
 
     // Ensure both creatorId and adminId are always strings for consistent comparison
@@ -43,6 +53,7 @@ export async function POST(request) {
       useClerk,
       userId,
       guestId,
+      frontendUserId,
       creatorId,
       adminId,
     });

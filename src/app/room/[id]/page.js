@@ -184,35 +184,36 @@ const Page = () => {
 
   // Function to fetch room settings
   const fetchRoomSettings = useCallback(async () => {
-      try {
-              const response = await fetch(`/api/rooms/${roomId}/settings?userId=${currentUser?.id || ''}`);
-        if (response.ok) {
-          const data = await response.json();
- 
-          setRoomSettings(
-            data.settings || {
-              allowGuestNoteEditing: true,
-              isViewOnlyMode: false,
-            }
-          );
-                  // Set admin status based on API response
-          setIsRoomAdmin(data.isAdmin || false);
-          setRoomAdminId(data.adminId || null);
-          setRoomCode(data.roomCode || "");
-          setRoomPassword(data.password || "");
-          setRoomType(data.type || "");
+    try {
+      const response = await fetch(
+        `/api/rooms/${roomId}/settings?userId=${currentUser?.id || ""}`
+      );
+      if (response.ok) {
+        const data = await response.json();
 
-        } else {
-          console.error(
-            "Settings API returned error:",
-            response.status,
-            response.statusText
-          );
-          const errorText = await response.text();
-          console.error("Error response body:", errorText);
-        }
-      } catch (error) {
-        console.error("Error fetching room settings:", error);
+        setRoomSettings(
+          data.settings || {
+            allowGuestNoteEditing: true,
+            isViewOnlyMode: false,
+          }
+        );
+        // Set admin status based on API response
+        setIsRoomAdmin(data.isAdmin || false);
+        setRoomAdminId(data.adminId || null);
+        setRoomCode(data.roomCode || "");
+        setRoomPassword(data.password || "");
+        setRoomType(data.type || "");
+      } else {
+        console.error(
+          "Settings API returned error:",
+          response.status,
+          response.statusText
+        );
+        const errorText = await response.text();
+        console.error("Error response body:", errorText);
+      }
+    } catch (error) {
+      console.error("Error fetching room settings:", error);
     }
   }, [roomId, currentUser]);
 
@@ -1051,7 +1052,6 @@ const Page = () => {
                           </span>
                         </div>
 
-
                         {roomPassword && (
                           <div className="flex items-center space-x-2 mt-1">
                             <span className="text-xs text-gray-400">
@@ -1077,9 +1077,6 @@ const Page = () => {
                               key={user.id}
                               className="flex items-center justify-between p-3 bg-gray-800 bg-opacity-50 rounded-lg hover:bg-opacity-70 transition-all duration-200"
                             >
-                                
-
-
                               {/* Avatar and Name */}
                               <div className="flex items-center space-x-3">
                                 <div
@@ -1110,11 +1107,10 @@ const Page = () => {
                                     {roomAdminId &&
                                       String(user.id) ===
                                         String(roomAdminId) && (
-                                         <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
-                                           👑 Admin
+                                        <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
+                                          👑 Admin
                                         </span>
                                       )}
-
                                   </div>
                                 </div>
                               </div>

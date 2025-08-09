@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useUser } from '@clerk/nextjs';
 
 export default function CreateRoomInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { user: clerkUser, isLoaded } = useUser();
   const [roomData, setRoomData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -21,42 +23,65 @@ export default function CreateRoomInner() {
   });
 
   useEffect(() => {
-    if (action === 'create') {
+    if (action === 'create' && isLoaded) {
       createRoom();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [action, roomType, password]);
+  }, [action, roomType, password, isLoaded]);
 
   const createRoom = async () => {
     setLoading(true);
     setError('');
 
     try {
-      // Try to get guestId from sessionStorage (if user is a guest)
+      console.log("🔍 Creating room with user state:", {
+        clerkUser: !!clerkUser,
+        isLoaded,
+        hasGuestSession: typeof window !== 'undefined' && !!sessionStorage.getItem('guestUser')
+      });
+
+      // Get user info - either Clerk user ID or guest ID
+      let userId = null;
       let guestId = null;
-      if (typeof window !== 'undefined') {
-        try {
-          const guestData = sessionStorage.getItem('guestUser');
-          if (guestData) {
-            const guest = JSON.parse(guestData);
-            guestId = guest.id;
+      
+      // If Clerk user is authenticated, use that
+      if (clerkUser && isLoaded) {
+        userId = clerkUser.id;
+        console.log("🔍 Using Clerk user ID:", userId);
+      } else {
+        // If not authenticated, check for existing guest session
+        if (typeof window !== 'undefined') {
+          try {
+            const guestData = sessionStorage.getItem('guestUser');
+            if (guestData) {
+              const guest = JSON.parse(guestData);
+              guestId = guest.id;
+              console.log("🔍 Using guest ID:", guestId);
+            } else {
+              console.log("🔍 No guest session found");
+            }
+          } catch (e) {
+            console.log("🔍 Error parsing guest session:", e.message);
           }
-        } catch (e) {
-          // ignore
         }
       }
+
+      const requestBody = {
+        type: roomType,
+        password: password || null,
+        roomName: `${roomType} Room`,
+        ...(userId ? { userId } : {}),
+        ...(guestId ? { guestId } : {})
+      };
+
+      console.log("🔍 Room creation request body:", requestBody);
 
       const response = await fetch('/api/rooms/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          type: roomType,
-          password: password || null,
-          roomName: `${roomType} Room`,
-          ...(guestId ? { guestId } : {})
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
@@ -71,6 +96,7 @@ export default function CreateRoomInner() {
         setError(data.error || 'Failed to create room');
       }
     } catch (error) {
+      console.error("🔍 Room creation error:", error);
       setError(`Network error: ${error.message}`);
     }
     setLoading(false);
