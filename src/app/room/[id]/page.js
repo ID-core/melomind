@@ -6,7 +6,7 @@ import io from "socket.io-client";
 import { useUser } from "@clerk/nextjs";
 import BaseController from "../../../components/BaseController";
 import ChatApp from "../../../components/ChatApp";
-import ChatGPTWidget from "../../../components/ChatGPTWidget";
+// import ChatGPTWidget from "../../../components/ChatGPTWidget";
 
 const musicCategories = {
   rain: {
@@ -182,6 +182,40 @@ const Page = () => {
     };
   }, [roomId, clerkUser, isLoaded]);
 
+  // Function to fetch room settings
+  const fetchRoomSettings = useCallback(async () => {
+      try {
+              const response = await fetch(`/api/rooms/${roomId}/settings?userId=${currentUser?.id || ''}`);
+        if (response.ok) {
+          const data = await response.json();
+ 
+          setRoomSettings(
+            data.settings || {
+              allowGuestNoteEditing: true,
+              isViewOnlyMode: false,
+            }
+          );
+                  // Set admin status based on API response
+          setIsRoomAdmin(data.isAdmin || false);
+          setRoomAdminId(data.adminId || null);
+          setRoomCode(data.roomCode || "");
+          setRoomPassword(data.password || "");
+          setRoomType(data.type || "");
+
+        } else {
+          console.error(
+            "Settings API returned error:",
+            response.status,
+            response.statusText
+          );
+          const errorText = await response.text();
+          console.error("Error response body:", errorText);
+        }
+      } catch (error) {
+        console.error("Error fetching room settings:", error);
+    }
+  }, [roomId, currentUser]);
+
   // Fetch notes content when component mounts
   useEffect(() => {
     const fetchNotesContent = async () => {
@@ -200,63 +234,14 @@ const Page = () => {
       }
     };
 
-    const fetchRoomSettings = async () => {
-      try {
-        console.log("Fetching room settings for room:", roomId); // Debug log
-        const response = await fetch(`/api/rooms/${roomId}/settings`);
-        console.log("Settings API response status:", response.status); // Debug log
-        if (response.ok) {
-          const data = await response.json();
-          console.log("🚨 FULL API RESPONSE:", JSON.stringify(data, null, 2)); // Very obvious debug
-          setRoomSettings(
-            data.settings || {
-              allowGuestNoteEditing: true,
-              isViewOnlyMode: false,
-            }
-          );
-          setIsRoomAdmin(data.isAdmin || false);
-          setRoomAdminId(data.adminId || null);
-          setRoomCode(data.roomCode || "");
-          setRoomPassword(data.password || "");
-          setRoomType(data.type || "");
-          console.log("🚨 ADMIN ID FROM API:", data.adminId); // Very obvious debug
-          console.log("🚨 CURRENT USER ID:", currentUser?.id); // Very obvious debug
-          console.log("🚨 IS ADMIN:", data.isAdmin); // Very obvious debug
-        } else {
-          console.error(
-            "Settings API returned error:",
-            response.status,
-            response.statusText
-          );
-          const errorText = await response.text();
-          console.error("Error response body:", errorText);
-        }
-      } catch (error) {
-        console.error("Error fetching room settings:", error);
-      }
-    };
-
     if (roomId) {
-      console.log(
-        "🔧 DEBUG: useEffect triggered with roomId:",
-        roomId,
-        "currentUser:",
-        currentUser?.id
-      ); // Very visible debug
       fetchNotesContent();
       // Only fetch room settings when we have user data (skip when undefined, allow null for guests)
       if (currentUser !== undefined) {
-        console.log("🔧 DEBUG: About to fetch room settings"); // Very visible debug
         fetchRoomSettings();
-      } else {
-        console.log(
-          "🔧 DEBUG: Skipping room settings - currentUser is undefined"
-        ); // Very visible debug
       }
-    } else {
-      console.log("🔧 DEBUG: No roomId, skipping everything"); // Very visible debug
     }
-  }, [roomId, currentUser]);
+  }, [roomId, currentUser, fetchRoomSettings]);
 
   // Auto-save notes content with debouncing, only if edited
   const [lastSavedNotes, setLastSavedNotes] = useState("");
@@ -1065,6 +1050,8 @@ const Page = () => {
                             {roomCode || "..."}
                           </span>
                         </div>
+
+
                         {roomPassword && (
                           <div className="flex items-center space-x-2 mt-1">
                             <span className="text-xs text-gray-400">
@@ -1090,14 +1077,8 @@ const Page = () => {
                               key={user.id}
                               className="flex items-center justify-between p-3 bg-gray-800 bg-opacity-50 rounded-lg hover:bg-opacity-70 transition-all duration-200"
                             >
-                              {/* Debug log for admin comparison */}
-                              {console.log(
-                                `User: ${user.name}, User ID: ${
-                                  user.id
-                                } (${typeof user.id}), Admin ID: ${roomAdminId} (${typeof roomAdminId}), Match: ${
-                                  String(user.id) === String(roomAdminId)
-                                }`
-                              )}
+                                
+
 
                               {/* Avatar and Name */}
                               <div className="flex items-center space-x-3">
@@ -1129,10 +1110,11 @@ const Page = () => {
                                     {roomAdminId &&
                                       String(user.id) ===
                                         String(roomAdminId) && (
-                                        <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-30 px-2 py-1 rounded-full">
-                                          Admin
+                                         <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
+                                           👑 Admin
                                         </span>
                                       )}
+
                                   </div>
                                 </div>
                               </div>
