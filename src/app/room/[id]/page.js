@@ -6,6 +6,7 @@ import io from "socket.io-client";
 import { useUser } from "@clerk/nextjs";
 import BaseController from "../../../components/BaseController";
 import ChatApp from "../../../components/ChatApp";
+import ChatGPTWidget from "../../../components/ChatGPTWidget";
 
 const musicCategories = {
   rain: {
@@ -752,18 +753,21 @@ const Page = () => {
 
                       {/* Access Control Message */}
                       {currentUser?.isGuest && (
-                        <div className="mb-2 p-3 bg-blue-500 bg-opacity-20 rounded-lg border border-blue-400 border-opacity-30 flex-shrink-0">
+                        <div
+                          className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg border border-blue-400 border-opacity-30 flex-shrink-0"
+                          style={{ maxWidth: 340 }}
+                        >
                           <div className="text-center">
-                            <p className="text-blue-200 text-sm font-medium mb-2">
+                            <p className="text-blue-200 text-sm font-medium mb-1">
                               🔒 Want to edit notes? Please login first!
                             </p>
-                            <p className="text-blue-300 text-xs mb-3">
+                            <p className="text-blue-300 text-xs mb-2">
                               Guest users can view notes but need to sign in to
                               make edits
                             </p>
                             <button
                               onClick={() => (window.location.href = "/")}
-                              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors duration-200"
+                              className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200"
                             >
                               Go to Login
                             </button>
@@ -1188,8 +1192,10 @@ const Page = () => {
               {/* Chat Sidebar */}
               {/* Chat Sidebar with animation */}
               <div
-                className={`fixed top-0 right-0 h-full z-40 bg-white shadow-2xl border-l border-gray-300 transition-transform duration-500 ease-in-out ${isChatOpen ? 'translate-x-0' : 'translate-x-full'}`}
-                style={{ width: '19.5vw', minWidth: 260, maxWidth: 400 }}
+                className={`fixed top-0 right-0 h-full z-40 bg-white shadow-2xl border-l border-gray-300 transition-transform duration-500 ease-in-out ${
+                  isChatOpen ? "translate-x-0" : "translate-x-full"
+                }`}
+                style={{ width: "19.5vw", minWidth: 260, maxWidth: 400 }}
               >
                 <div className="h-full flex flex-col">
                   <div className="flex-1 overflow-y-auto">
@@ -1199,11 +1205,18 @@ const Page = () => {
                 </div>
               </div>
 
-
               {/* Main Content Slide Animation - background and main content slide, BaseController stays centered */}
-              <div className={`relative transition-transform duration-500 ease-in-out ${isChatOpen ? '-translate-x-[19.5vw]' : ''}`} style={{willChange: 'transform'}}>
+              <div
+                className={`relative transition-transform duration-500 ease-in-out ${
+                  isChatOpen ? "-translate-x-[19.5vw]" : ""
+                }`}
+                style={{ willChange: "transform" }}
+              >
                 {/* Background image/layer and all main content except BaseController */}
-                <div className="absolute inset-0 -z-10 bg-cover bg-center" style={{backgroundImage: "url('/your-bg-image-path.jpg')"}} />
+                <div
+                  className="absolute inset-0 -z-10 bg-cover bg-center"
+                  style={{ backgroundImage: "url('/your-bg-image-path.jpg')" }}
+                />
                 {/* ...existing main content (children, overlays, etc.)... */}
                 {/* The rest of your main content goes here, but NOT the BaseController */}
               </div>
@@ -1218,6 +1231,17 @@ const Page = () => {
                 isVideoOff={isVideoOff}
                 isChatOpen={isChatOpen}
               />
+
+              {/* for chatgpt integration */}
+
+              {/* --- Add this block for your ChatGPT widget --- */}
+              <div
+                className="fixed top-8 right-8 z-50"
+                style={{ pointerEvents: "auto" }}
+              >
+                {/* <ChatGPTWidget /> */}
+              </div>
+              {/* --- End ChatGPT widget block --- */}
             </div>
           ) : (
             <div className="flex items-center justify-center w-full h-full bg-black">

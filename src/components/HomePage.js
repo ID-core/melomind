@@ -8,10 +8,10 @@ import Navbar from "@/components/Navbar.js";
 export default function HomePage() {
   const [showChat, setShowChat] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [modalType, setModalType] = useState(''); // 'join' or 'create'
-  const [roomCode, setRoomCode] = useState('');
-  const [roomType, setRoomType] = useState('public'); // 'public' or 'private'
-  const [roomPassword, setRoomPassword] = useState('');
+  const [modalType, setModalType] = useState(""); // 'join' or 'create'
+  const [roomCode, setRoomCode] = useState("");
+  const [roomType, setRoomType] = useState("public"); // 'public' or 'private'
+  const [roomPassword, setRoomPassword] = useState("");
   const router = useRouter();
 
   const handleClickTryit = () => {
@@ -20,39 +20,39 @@ export default function HomePage() {
 
   const handleJoinRoom = () => {
     setShowModal(false);
-    router.push('/CreateRoom/joinRoom');
+    router.push("/CreateRoom/joinRoom");
   };
 
   const handleCreateRoom = () => {
-    setModalType('create');
+    setModalType("create");
   };
 
   const createRoom = () => {
-    if (roomType === 'private' && !roomPassword.trim()) {
-      alert('Please enter a password for private room');
+    if (roomType === "private" && !roomPassword.trim()) {
+      alert("Please enter a password for private room");
       return;
     }
-    
+
     setShowModal(false);
-    
+
     // Navigate to CreateRoom with parameters
     const params = new URLSearchParams({
-      action: 'create',
+      action: "create",
       type: roomType,
     });
-    
-    if (roomType === 'private' && roomPassword) {
-      params.append('password', roomPassword);
+
+    if (roomType === "private" && roomPassword) {
+      params.append("password", roomPassword);
     }
-    
+
     router.push(`/CreateRoom?${params.toString()}`);
   };
 
   const resetModal = () => {
-    setModalType('');
-    setRoomCode('');
-    setRoomType('public');
-    setRoomPassword('');
+    setModalType("");
+    setRoomCode("");
+    setRoomType("public");
+    setRoomPassword("");
   };
 
   const closeModal = () => {
@@ -96,7 +96,9 @@ export default function HomePage() {
             {!modalType ? (
               // Initial choice modal
               <>
-                <h2 className="text-2xl font-bold mb-6 text-center">Choose an Option</h2>
+                <h2 className="text-2xl font-bold mb-6 text-center">
+                  Choose an Option
+                </h2>
                 <div className="space-y-4">
                   <button
                     onClick={handleJoinRoom}
@@ -121,17 +123,21 @@ export default function HomePage() {
             ) : (
               // Create room modal
               <>
-                <h2 className="text-2xl font-bold mb-6 text-center">Create Room</h2>
+                <h2 className="text-2xl font-bold mb-6 text-center">
+                  Create Room
+                </h2>
                 <div className="space-y-4">
                   <div className="space-y-3">
-                    <label className="text-lg font-medium text-gray-700">Room Type:</label>
+                    <label className="text-lg font-medium text-gray-700">
+                      Room Type:
+                    </label>
                     <div className="space-y-2">
                       <label className="flex items-center space-x-3 cursor-pointer">
                         <input
                           type="radio"
                           name="roomType"
                           value="public"
-                          checked={roomType === 'public'}
+                          checked={roomType === "public"}
                           onChange={(e) => setRoomType(e.target.value)}
                           className="w-4 h-4 text-green-600"
                         />
@@ -142,7 +148,7 @@ export default function HomePage() {
                           type="radio"
                           name="roomType"
                           value="private"
-                          checked={roomType === 'private'}
+                          checked={roomType === "private"}
                           onChange={(e) => setRoomType(e.target.value)}
                           className="w-4 h-4 text-green-600"
                         />
@@ -152,9 +158,11 @@ export default function HomePage() {
                   </div>
 
                   {/* Password field for private rooms */}
-                  {roomType === 'private' && (
+                  {roomType === "private" && (
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Room Password:</label>
+                      <label className="text-sm font-medium text-gray-700">
+                        Room Password:
+                      </label>
                       <input
                         type="password"
                         placeholder="Enter room password..."
@@ -167,7 +175,7 @@ export default function HomePage() {
 
                   <button
                     onClick={createRoom}
-                    disabled={roomType === 'private' && !roomPassword.trim()}
+                    disabled={roomType === "private" && !roomPassword.trim()}
                     className="w-full bg-green-500 text-white py-3 px-6 rounded-lg font-medium hover:bg-green-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
                   >
                     Create Room
