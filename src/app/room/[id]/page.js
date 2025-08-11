@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import io from "socket.io-client";
 import { useUser } from "@clerk/nextjs";
 import BaseController from "../../../components/BaseController";
+import webRTCManager from "../../../utils/webrtc";
 import ChatApp from "../../../components/ChatApp";
 
 
@@ -135,6 +136,16 @@ const Page = () => {
     // Wait for socket to connect before joining room
     newSocket.on("connect", () => {
       console.log("Socket connected successfully!");
+      // Check if videos container exists
+      const videosContainer = document.getElementById('videos-container');
+      if (videosContainer) {
+        console.log("Videos container found");
+      } else {
+        console.error("Videos container not found");
+      }
+      // Initialize WebRTC manager
+      webRTCManager.init(newSocket, roomId, user.id);
+      console.log("WebRTC manager initialized");
       // Join the room
       newSocket.emit("join-room", { roomId, user });
       console.log("Emitted join-room:", { roomId, user });
@@ -153,6 +164,15 @@ const Page = () => {
     newSocket.on("room-users", (users) => {
       console.log("Received room-users:", users);
       setRoomUsers(users);
+      
+      // Create WebRTC connections for new users
+      users.forEach(user => {
+        if (user.id !== currentUser?.id && currentUser?.id && !webRTCManager.peerConnections.has(user.id)) {
+          console.log(`Creating WebRTC offer for user ${user.id} (from room-users)`);
+          // Create offer for new user
+          webRTCManager.createOffer(user.id);
+        }
+      });
     });
 
     // Listen for user joined
@@ -165,12 +185,44 @@ const Page = () => {
         }
         return prev;
       });
+      
+      // Create WebRTC connection for new user (if not ourselves)
+      if (user.id !== currentUser?.id && currentUser?.id) {
+        console.log(`Creating WebRTC offer for user ${user.id}`);
+        webRTCManager.createOffer(user.id);
+      }
     });
 
     // Listen for user left
     newSocket.on("user-left", (userId) => {
       console.log("Received user-left:", userId);
       setRoomUsers((prev) => prev.filter((u) => u.id !== userId));
+      // Clean up WebRTC connection for this user
+      webRTCManager.cleanupPeerConnection(userId);
+    });
+
+    // Listen for WebRTC events
+    newSocket.on("webrtc-offer", (data) => {
+      webRTCManager.handleOffer(data);
+    });
+
+    newSocket.on("webrtc-answer", (data) => {
+      webRTCManager.handleAnswer(data);
+    });
+
+    newSocket.on("webrtc-ice-candidate", (data) => {
+      webRTCManager.handleIceCandidate(data);
+    });
+
+    newSocket.on("user-mute-status", (data) => {
+      console.log("User mute status:", data);
+      // Handle remote user mute status if needed
+    });
+
+    newSocket.on("user-video-status", (data) => {
+      console.log("User video status:", data);
+      // Handle remote user video status if needed
+      // For example, you might want to update UI to show/hide video elements
     });
 
     // Cleanup on unmount
@@ -178,6 +230,8 @@ const Page = () => {
       if (roomId && user) {
         newSocket.emit("leave-room", { roomId, userId: user.id });
       }
+      // Clean up WebRTC connections
+      webRTCManager.cleanup();
       newSocket.disconnect();
     };
   }, [roomId, clerkUser, isLoaded]);
@@ -457,16 +511,53 @@ const Page = () => {
     }
   };
 
-  const handleToggleMute = () => {
-    setIsMuted((prev) => !prev);
-    // You can add actual microphone muting logic here
-    console.log(isMuted ? "Unmuted" : "Muted");
+  const handleToggleMute = async () => {
+    console.log("Toggling mute");
+    // Toggle mute state using WebRTC manager
+    const newMuteState = webRTCManager.toggleMute();
+    setIsMuted(newMuteState);
+    
+    // If unmuting, ensure we have audio access
+    if (!newMuteState && !webRTCManager.localStream) {
+      try {
+        await webRTCManager.getUserMedia();
+        console.log("Audio access granted");
+      } catch (error) {
+        console.error("Error accessing microphone:", error);
+        // Revert mute state if we can't access microphone
+        webRTCManager.toggleMute();
+        setIsMuted(true);
+      }
+    }
+    
+    console.log(newMuteState ? "Muted" : "Unmuted");
   };
 
-  const handleToggleVideo = () => {
-    setIsVideoOff((prev) => !prev);
-    // You can add actual camera on/off logic here
-    console.log(isVideoOff ? "Video On" : "Video Off");
+  const handleToggleVideo = async () => {
+    console.log("Toggling video");
+    // Toggle video state using WebRTC manager
+    const newVideoState = webRTCManager.toggleVideo();
+    setIsVideoOff(newVideoState);
+    
+    // Handle track stopping/starting properly
+    if (newVideoState) {
+      console.log("Stopping video tracks");
+      // Stop video tracks when turning off
+      webRTCManager.stopVideoTracks();
+    } else {
+      // If turning video back on, start new video tracks
+      try {
+        console.log("Starting video tracks");
+        await webRTCManager.startVideoTracks();
+      } catch (error) {
+        console.error("Error starting video tracks:", error);
+        // Revert video state if we can't start video
+        webRTCManager.toggleVideo();
+        setIsVideoOff(true);
+      }
+    }
+    
+    console.log(newVideoState ? "Video Off" : "Video On");
   };
 
   const handleToggleChat = () => {
@@ -594,6 +685,15 @@ const Page = () => {
 
   // Show loading screen while Clerk is loading
   if (!isLoaded) {
+    // Check if videos container exists
+    if (typeof document !== 'undefined') {
+      const videosContainer = document.getElementById('videos-container');
+      if (videosContainer) {
+        console.log("Videos container found in loading screen");
+      } else {
+        console.error("Videos container not found in loading screen");
+      }
+    }
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center">
         <div className="text-center">
@@ -686,6 +786,15 @@ const Page = () => {
                   cursor: "default",
                 }}
               ></div>
+              
+              {/* Video Containers */}
+              <div
+                id="videos-container"
+                className="absolute bottom-32 left-0 right-0 flex flex-wrap justify-center gap-4 px-8"
+                style={{ pointerEvents: "auto" }}
+              >
+                {/* Video elements will be dynamically added here */}
+              </div>
 
               {/* Top Left - Notes Button */}
               <div className="absolute top-8 left-8 z-20">

@@ -187,12 +187,73 @@ app.prepare().then(() => {
 
     // Handle room settings updates
     socket.on('room-settings-updated', ({ roomId, settings }) => {
-      console.log(`Room settings updated for room ${roomId}:`, settings);
-      // Broadcast settings update to all users in the room except sender
-      socket.to(roomId).emit('room-settings-updated', settings);
-    });
+     console.log(`Room settings updated for room ${roomId}:`, settings);
+     // Broadcast settings update to all users in the room except sender
+     socket.to(roomId).emit('room-settings-updated', settings);
+   });
 
-    socket.on('disconnect', () => {
+   // Handle WebRTC signaling
+   socket.on('webrtc-offer', (data) => {
+     const { targetUserId, offer } = data;
+     console.log(`WebRTC offer from ${socket.id} to ${targetUserId}`);
+     console.log('Offer data:', offer);
+     socket.to(targetUserId).emit('webrtc-offer', {
+       targetUserId: socket.id,
+       offer
+     });
+   });
+
+   socket.on('webrtc-answer', (data) => {
+     const { targetUserId, answer } = data;
+     console.log(`WebRTC answer from ${socket.id} to ${targetUserId}`);
+     console.log('Answer data:', answer);
+     socket.to(targetUserId).emit('webrtc-answer', {
+       targetUserId: socket.id,
+       answer
+     });
+   });
+
+   socket.on('webrtc-ice-candidate', (data) => {
+     const { targetUserId, candidate } = data;
+     console.log(`WebRTC ICE candidate from ${socket.id} to ${targetUserId}`);
+     console.log('ICE candidate data:', candidate);
+     socket.to(targetUserId).emit('webrtc-ice-candidate', {
+       targetUserId: socket.id,
+       candidate
+     });
+   });
+
+   socket.on('user-mute-status', (data) => {
+     const { roomId, isMuted } = data;
+     console.log(`User ${socket.id} mute status: ${isMuted}`);
+     // Broadcast mute status to all users in the room except sender
+     socket.to(roomId).emit('user-mute-status', {
+       userId: socket.id,
+       isMuted
+     });
+   });
+
+   socket.on('user-video-status', (data) => {
+     const { roomId, isVideoOff } = data;
+     console.log(`User ${socket.id} video status: ${isVideoOff}`);
+     // Broadcast video status to all users in the room except sender
+     socket.to(roomId).emit('user-video-status', {
+       userId: socket.id,
+       isVideoOff
+     });
+   });
+
+   socket.on('user-video-status', (data) => {
+     const { roomId, isVideoOff } = data;
+     console.log(`User ${socket.id} video status: ${isVideoOff}`);
+     // Broadcast video status to all users in the room except sender
+     socket.to(roomId).emit('user-video-status', {
+       userId: socket.id,
+       isVideoOff
+     });
+   });
+
+   socket.on('disconnect', () => {
       console.log('User Disconnected:', socket.id);
       
       // Handle room cleanup on disconnect
