@@ -10,8 +10,6 @@ export default function StreakCalendar() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-
-
   const fetchStreakData = useCallback(async () => {
     try {
       setLoading(true);
@@ -72,6 +70,25 @@ export default function StreakCalendar() {
     });
   };
 
+  // Function to calculate streak count (reset to 0 if any day is missed)
+  function calculateStreak(activeDates) {
+    if (!activeDates || activeDates.length === 0) return 0;
+    const today = new Date();
+    let streak = 0;
+    for (let i = 0; i < 30; i++) {
+      const date = new Date();
+      date.setDate(today.getDate() - i);
+      const dateString = date.toLocaleDateString('en-CA', { timeZone: 'Asia/Calcutta' });
+      if (activeDates.includes(dateString)) {
+        streak++;
+      } else {
+        // If a day is missed, streak breaks
+        break;
+      }
+    }
+    return streak;
+  }
+
   if (!isLoaded) {
     return <div className="text-center py-4">Loading...</div>;
   }
@@ -100,7 +117,8 @@ export default function StreakCalendar() {
   }
 
   const calendarDays = generateCalendarDays();
-  const currentStreak = streakData?.streakCount || 0;
+  // Use strict streak calculation
+  const currentStreak = calculateStreak(streakData?.activeDates);
 
   return (
     <div className=" p-6">

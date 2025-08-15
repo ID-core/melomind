@@ -2,47 +2,60 @@
 "use client";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
+import Image from "next/image";
 import io from "socket.io-client";
 import { useUser } from "@clerk/nextjs";
 import BaseController from "../../../components/BaseController";
 import ChatApp from "../../../components/ChatApp";
-
 
 const musicCategories = {
   rain: {
     name: "Rain",
     url: "https://youtu.be/l-2hOKIrIyI?si=vxTgJy5aC6UR4ESs",
     embedId: "l-2hOKIrIyI",
+    image:
+      "https://i.pinimg.com/originals/c2/44/5d/c2445dd759cf52be7e37d294c62d730e.gif",
   },
   whiteNoise: {
     name: "White Noise",
     url: "https://youtu.be/yLOM8R6lbzg?si=XZlh9B0jTqtLxCZy",
     embedId: "yLOM8R6lbzg",
+    image: "https://i.makeagif.com/media/6-30-2018/S0ziTG.gif",
   },
   environment: {
     name: "Environment Voices",
     url: "https://youtu.be/SgEQrUIKJ6Y?si=aAy7ORBo4gMyLNXP",
     embedId: "SgEQrUIKJ6Y",
+    image:
+      "https://i.pinimg.com/originals/13/8c/18/138c186cbc0aac770f95ffdcb6b75522.gif",
   },
   miracle: {
     name: "Miracle",
     url: "https://youtu.be/tqcgVzrnug0?si=MsjOivHAPZZtieOI",
     embedId: "tqcgVzrnug0",
+    image:
+      "https://i.pinimg.com/originals/41/fd/ca/41fdcaf2e6d363254ac687603726366b.gif",
   },
   focused: {
     name: "Focused",
     url: "https://www.youtube.com/live/DtYrxTp_1fA?si=G28lp1UCf031z0EH",
     embedId: "DtYrxTp_1fA",
+    image:
+      "https://i.pinimg.com/originals/69/b3/9f/69b39f6dab8b07dc4b1e5039054b9f50.gif",
   },
   calm: {
     name: "Calm",
     url: "https://youtu.be/f-i_nJLG2Is?si=SsFrS2Qq-_ketxzp",
     embedId: "f-i_nJLG2Is",
+    image:
+      "https://i.pinimg.com/originals/d8/6f/3a/d86f3ab8192f5589eca93cd7725ad8e4.gif",
   },
   healing: {
     name: "Healing",
-    url: "https://youtu.be/yEGv99YVvGs?si=abc123", // Add your healing YouTube link here
-    embedId: "yEGv99YVvGs", // Add the video ID here
+    url: "https://youtu.be/yEGv99YVvGs?si=abc123",
+    embedId: "yEGv99YVvGs",
+    image:
+      "https://i.pinimg.com/originals/c2/44/5d/c2445dd759cf52be7e37d294c62d730e.gif",
   },
 };
 
@@ -85,10 +98,10 @@ const Page = () => {
     if (!isLoaded) return; // Wait for Clerk to load
 
     console.log("Creating new socket connection");
-    const newSocket = io('http://localhost:3000', {
-      transports: ['polling', 'websocket'],
+    const newSocket = io("http://localhost:3000", {
+      transports: ["polling", "websocket"],
       upgrade: true,
-      rememberUpgrade: false
+      rememberUpgrade: false,
     });
     console.log("Socket created:", newSocket);
     setSocket(newSocket);
@@ -151,7 +164,7 @@ const Page = () => {
     newSocket.on("connect", async () => {
       console.log("Socket connected successfully!");
       console.log("User info:", user);
-      
+
       // Join the room
       newSocket.emit("join-room", { roomId, user });
       console.log("Emitted join-room:", { roomId, user });
@@ -160,7 +173,12 @@ const Page = () => {
     // Handle connection errors
     newSocket.on("connect_error", (error) => {
       console.error("Socket connection error:", error);
-      console.error("Error details:", error.message, error.description, error.context);
+      console.error(
+        "Error details:",
+        error.message,
+        error.description,
+        error.context
+      );
     });
 
     newSocket.on("disconnect", (reason) => {
@@ -252,10 +270,21 @@ const Page = () => {
         const response = await fetch(`/api/keep-notes/${roomId}`);
         if (response.ok) {
           const data = await response.json();
-          setNotesContent(data.content || "");
-          setGoogleDocLink(data.googleDocLink);
+          // Only set notes if file exists and not deleted
+          if (data && !data.deleted) {
+            setNotesContent(data.content || "");
+            setGoogleDocLink(data.googleDocLink);
+          } else {
+            setNotesContent(""); // File deleted, show empty notes
+            setGoogleDocLink(null);
+          }
+        } else {
+          setNotesContent(""); // File deleted or not found
+          setGoogleDocLink(null);
         }
       } catch (error) {
+        setNotesContent(""); // File deleted or not found
+        setGoogleDocLink(null);
         console.error("Error fetching notes content:", error);
       } finally {
         setIsLoadingNotes(false);
@@ -275,9 +304,8 @@ const Page = () => {
   const [lastSavedNotes, setLastSavedNotes] = useState("");
   useEffect(() => {
     const timeoutId = setTimeout(async () => {
+      // Only save if there are changes
       if (
-        notesContent &&
-        notesContent.length > 0 &&
         notesContent !== lastSavedNotes
       ) {
         try {
@@ -484,7 +512,7 @@ const Page = () => {
     }
   };
 
-  const handleToggleMute = async () => {
+  const handleToggleMute = () => {
     setIsMuted((prev) => !prev);
   };
 
@@ -630,651 +658,609 @@ const Page = () => {
 
   return (
     <>
-      <style jsx>{`
-        .slider::-webkit-slider-thumb {
-          appearance: none;
-          height: 20px;
-          width: 20px;
-          border-radius: 50%;
-          background: #ffffff;
-          cursor: pointer;
-          border: 2px solid #000;
-          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-        }
-
-        .slider::-moz-range-thumb {
-          height: 20px;
-          width: 20px;
-          border-radius: 50%;
-          background: #ffffff;
-          cursor: pointer;
-          border: 2px solid #000;
-          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-        }
-
-        /* Custom Scrollbar Styles */
-        .overflow-x-auto::-webkit-scrollbar {
-          height: 6px;
-        }
-
-        .overflow-x-auto::-webkit-scrollbar-track {
-          background: rgba(75, 85, 99, 0.5);
-          border-radius: 3px;
-        }
-
-        .overflow-x-auto::-webkit-scrollbar-thumb {
-          background: rgba(156, 163, 175, 0.8);
-          border-radius: 3px;
-        }
-
-        .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-          background: rgba(156, 163, 175, 1);
-        }
-      `}</style>
-
+      {/* ...existing code... */}
       <div className="min-h-screen relative overflow-hidden">
-        {/* Room Info Bar removed as per user request. Info now only in users section. */}
-        {/* Full Screen Video Player */}
+        {/* Full Screen Image + Audio Player */}
         <div className="w-full h-screen relative">
-          {musicCategories[selectedCategory].embedId ? (
-            <div className="w-full h-full relative group overflow-hidden">
-              <iframe
-                ref={iframeRef}
-                id="youtube-player"
-                className="w-full h-full object-cover"
-                style={{
-                  height: "100vh",
-                  minHeight: "100vh",
-                  pointerEvents: "none",
-                  border: "none",
-                  outline: "none",
-                }}
-                src={`https://www.youtube.com/embed/${
-                  musicCategories[selectedCategory].embedId
-                }?autoplay=1&mute=0&loop=1&playlist=${
-                  musicCategories[selectedCategory].embedId
-                }&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&disablekb=1&fs=0&cc_load_policy=0&playsinline=1&enablejsapi=1&widget_referrer=domain&start=0&origin=${
-                  typeof window !== "undefined" ? window.location.origin : ""
-                }`}
-                title="Ambient Background"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              ></iframe>
+          <div className="w-full h-full relative group overflow-hidden">
+            {/* Fix: Use <img> for external images not configured in next.config.js */}
+            <img
+              src={musicCategories[selectedCategory].image}
+              alt={musicCategories[selectedCategory].name}
+              className="w-full h-full object-cover absolute top-0 left-0"
+              style={{
+                pointerEvents: "none",
+                border: "none",
+                outline: "none",
+                zIndex: 0,
+              }}
+            />
+            {/* Play YouTube audio only (hidden video) */}
+            <iframe
+              ref={iframeRef}
+              id="youtube-audio"
+              width="0"
+              height="0"
+              style={{ display: "none" }}
+              src={`https://www.youtube.com/embed/${
+                musicCategories[selectedCategory].embedId
+              }?autoplay=1&mute=0&loop=1&playlist=${
+                musicCategories[selectedCategory].embedId
+              }&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&disablekb=1&fs=0&cc_load_policy=0&playsinline=1&enablejsapi=1&widget_referrer=domain&start=0&origin=${
+                typeof window !== "undefined" ? window.location.origin : ""
+              }`}
+              title="Ambient Audio"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            ></iframe>
 
-              {/* Complete overlay to prevent any interaction with video */}
-              <div
-                className="absolute inset-0 w-full h-full z-10"
-                style={{
-                  background: "transparent",
-                  pointerEvents: "none",
-                  cursor: "default",
-                }}
-              ></div>
-              
-              {/* Video Containers */}
-              <div
-                id="videos-container"
-                className="absolute bottom-32 left-0 right-0 flex flex-wrap justify-center gap-4 px-8"
+            {/* Complete overlay to prevent any interaction with video */}
+            <div
+              className="absolute inset-0 w-full h-full z-10"
+              style={{
+                background: "transparent",
+                pointerEvents: "none",
+                cursor: "default",
+              }}
+            ></div>
+
+            {/* Video Containers */}
+            <div
+              id="videos-container"
+              className="absolute bottom-32 left-0 right-0 flex flex-wrap justify-center gap-4 px-8"
+              style={{ pointerEvents: "auto" }}
+            >
+              {/* Video elements will be dynamically added here */}
+            </div>
+
+            {/* Top Left - Notes Button */}
+            <div className="absolute top-8 left-8 z-20">
+              <button
+                onClick={() => setIsNotesOpen(!isNotesOpen)}
+                className="w-12 h-12 bg-black bg-opacity-80 hover:bg-opacity-90 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-300 border-2 border-white border-opacity-60 shadow-xl"
                 style={{ pointerEvents: "auto" }}
               >
-                {/* Video elements will be dynamically added here */}
-              </div>
+                <div className="text-white text-xl">📝</div>
+              </button>
 
-              {/* Top Left - Notes Button */}
-              <div className="absolute top-8 left-8 z-20">
-                <button
-                  onClick={() => setIsNotesOpen(!isNotesOpen)}
-                  className="w-12 h-12 bg-black bg-opacity-80 hover:bg-opacity-90 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-300 border-2 border-white border-opacity-60 shadow-xl"
-                  style={{ pointerEvents: "auto" }}
-                >
-                  <div className="text-white text-xl">📝</div>
-                </button>
-
-                {/* Notes Panel */}
-                {isNotesOpen && (
-                  <div className="absolute top-16 left-0 w-96 h-[500px] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl dark:bg-gray-900 dark:bg-opacity-90">
-                    {/* Notes Header */}
-                    <div className="flex justify-between items-start mb-4">
-                      <div className="flex-1">
-                        <h3 className="text-xl font-bold text-white mb-2 dark:text-gray-200">
-                          {" "}
-                          Collaborative Notes
-                        </h3>
-
-                        {isSaving && (
-                          <div className="flex items-center space-x-1 text-xs text-blue-400 mt-2 dark:text-blue-300">
-                            <div className="animate-spin rounded-full h-3 w-3 border-b border-blue-400"></div>
-                            <span>Saving...</span>
-                          </div>
-                        )}
-                      </div>
-                      <button
-                        onClick={() => setIsNotesOpen(false)}
-                        className="text-gray-400 hover:text-white transition-colors ml-4 flex-shrink-0 dark:text-gray-300 dark:hover:text-gray-100"
-                      >
-                        ✕
-                      </button>
-                    </div>
-
-                    {/* Notes Editor Container */}
-                    <div className="flex flex-col h-80">
-                      {/* Currently Editing Indicator */}
-                      {currentlyEditing.size > 0 && (
-                        <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
-                          <p className="text-blue-200 text-xs dark:text-blue-300">
-                            Currently editing:{" "}
-                            {Array.from(currentlyEditing)
-                              .map((user) => user.userName)
-                              .join(", ")}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Access Control Message */}
-                      {currentUser?.isGuest && (
-                        <div
-                          className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg border border-blue-400 border-opacity-30 flex-shrink-0 dark:bg-blue-900/30 dark:border-blue-700"
-                          style={{ maxWidth: 340 }}
-                        >
-                          <div className="text-center">
-                            <p className="text-blue-200 text-sm font-medium mb-1 dark:text-blue-300">
-                              🔒 Want to edit notes? Please login first!
-                            </p>
-                            <p className="text-blue-300 text-xs mb-2 dark:text-blue-400">
-                              Guest users can view notes but need to sign in to
-                              make edits
-                            </p>
-                            <button
-                              onClick={() => (window.location.href = "/")}
-                              className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200 dark:bg-blue-700 dark:hover:bg-blue-600"
-                            >
-                              Go to Login
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* View-Only Mode Message for all users */}
-                      {!currentUser?.isGuest && roomSettings.isViewOnlyMode && (
-                        <div className="mb-2 p-2 bg-yellow-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-yellow-900/30">
-                          <p className="text-yellow-200 text-xs text-center dark:text-yellow-300">
-                            This room is in view-only mode
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Text Editor - Takes remaining space */}
-                      <div className="flex-1 min-h-0">
-                        {isLoadingNotes ? (
-                          <div className="flex items-center justify-center h-full">
-                            <div className="text-center">
-                              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-2"></div>
-                              <p className="text-gray-400 text-sm dark:text-gray-500">
-                                Loading notes...
-                              </p>
-                            </div>
-                          </div>
-                        ) : (
-                          <textarea
-                            value={notesContent}
-                            onChange={(e) => setNotesContent(e.target.value)}
-                            onFocus={handleNotesEditingStart}
-                            onBlur={handleNotesEditingStop}
-                            disabled={!canEditNotes()}
-                            placeholder="Start typing your collaborative notes here"
-                            className={`w-full h-full bg-gray-800 bg-opacity-50 text-white p-4 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 resize-none font-mono leading-relaxed ${
-                              !canEditNotes()
-                                ? "cursor-not-allowed opacity-60"
-                                : ""
-                            } dark:bg-gray-700 dark:bg-opacity-50`}
-                            style={{
-                              pointerEvents: "auto",
-                              minHeight: "200px",
-                              resize: "both",
-                              overflowX: "auto",
-                            }}
-                          />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Footer with Google Drive link and status */}
-                    <div className="border-t border-gray-600 pt-4">
-                      <div className="flex justify-between items-center">
-                        <div className="text-xs text-gray-400">
-                          <div className="flex items-center space-x-1">
-                            <span>📄</span>
-                            <span>Auto-synced to Google Drive</span>
-                          </div>
-                        </div>
-                        {googleDocLink && (
-                          <a
-                            href={googleDocLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors"
-                            style={{ pointerEvents: "auto" }}
-                          >
-                             Open in Drive
-                          </a>
-                        )}
-                      </div>
-                      <p className="text-xs text-gray-500 mt-2">
-                      - Changes are automatically saved and synced with all
-                        room members
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom Left Menu - Three Dots */}
-              <div className="absolute bottom-8 left-8 z-20">
-                {/* Three Dots Button */}
-                <button
-                  onClick={toggleMenu}
-                  className="w-7 h-7 bg-black bg-opacity-80 hover:bg-opacity-90 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-300 border-2 border-white border-opacity-60 shadow-xl"
-                  style={{ pointerEvents: "auto" }}
-                >
-                  <div className="flex flex-row space-x-1">
-                    <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
-                    <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
-                    <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
-                  </div>
-                </button>
-
-                {/* Dropdown Menu */}
-                {isMenuOpen && (
-                  <div className="absolute bottom-20 left-0 w-72 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl">
-                    {/* Categories Section */}
-                    <div className="mb-6">
-                      <h3 className="text-white font-semibold mb-4 text-sm">
-                        Category &gt;
+              {/* Notes Panel */}
+              {isNotesOpen && (
+                <div className="absolute top-16 left-0 w-96 h-[500px] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl dark:bg-gray-900 dark:bg-opacity-90">
+                  {/* Notes Header */}
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex-1">
+                      <h3 className="text-xl font-bold text-white mb-2 dark:text-gray-200">
+                        {" "}
+                        Collaborative Notes
                       </h3>
-                      <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-700">
-                        <div
-                          className="flex space-x-2 pb-2"
-                          style={{ minWidth: "max-content" }}
-                        >
-                          {Object.entries(musicCategories).map(
-                            ([key, category]) => (
-                              <button
-                                key={key}
-                                onClick={() => handleCategoryChange(key)}
-                                className={`px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 whitespace-nowrap ${
-                                  selectedCategory === key
-                                    ? "bg-white bg-opacity-80 text-black shadow-md"
-                                    : "bg-gray-700 bg-opacity-70 text-white hover:bg-gray-600 hover:bg-opacity-80"
-                                }`}
-                              >
-                                {category.name}
-                              </button>
-                            )
-                          )}
+
+                      {isSaving && (
+                        <div className="flex items-center space-x-1 text-xs text-blue-400 mt-2 dark:text-blue-300">
+                          <div className="animate-spin rounded-full h-3 w-3 border-b border-blue-400"></div>
+                          <span>Saving...</span>
                         </div>
-                      </div>
+                      )}
                     </div>
+                    <button
+                      onClick={() => setIsNotesOpen(false)}
+                      className="text-gray-400 hover:text-white transition-colors ml-4 flex-shrink-0 dark:text-gray-300 dark:hover:text-gray-100"
+                    >
+                      ✕
+                    </button>
+                  </div>
 
-                    {/* Sound SVG Scroller Section */}
-                    <div>
-                      <h3 className="text-white font-semibold mb-2 text-sm">
-                        Sound
-                      </h3>
-                      <div className="flex items-center space-x-3">
-                        <div className="text-white text-lg">🔊</div>
-                        <div className="flex-1">
-                          <input
-                            type="range"
-                            min="0"
-                            max="100"
-                            value={volume}
-                            onChange={handleVolumeChange}
-                            className="w-full h-3 bg-gray-600 bg-opacity-80 rounded-full appearance-none cursor-pointer slider"
-                            style={{
-                              background: `linear-gradient(to right, #fff 0%, #fff ${volume}%, rgba(100,100,100,0.8) ${volume}%, rgba(100,100,100,0.8) 100%)`,
-                              pointerEvents: "auto",
-                            }}
-                          />
-                        </div>
-                        <span className="text-white text-sm font-bold min-w-[35px] bg-gray-700 bg-opacity-70 px-2 py-1 rounded">
-                          {volume}%
-                        </span>
-                      </div>
-
-                      {/* Alternative: System Volume Reminder */}
-                      <div className="mt-3 flex items-center justify-center">
-                        <span className="text-gray-400 text-xs">
-                          💡 Tip: Use your device&apos;s volume controls for
-                          immediate effect
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Admin Controls Section */}
-                    {isRoomAdmin && (
-                      <div className="mt-6 pt-6 border-t border-gray-600">
-                        <h3 className="text-white font-semibold mb-4 text-sm">
-                          🛡️ Admin Controls
-                        </h3>
-
-                        <div className="space-y-3">
-                          {/* Guest Login Message */}
-                          <div className="flex items-center justify-between">
-                            <span className="text-gray-300 text-sm">
-                              Guest editing
-                            </span>
-                            <span className="text-gray-400 text-xs px-2 py-1 bg-gray-700 rounded">
-                              Login required
-                            </span>
-                          </div>
-
-                          {/* View Only Mode Toggle */}
-                          <div className="flex items-center justify-between">
-                            <span className="text-gray-300 text-sm">
-                              View-only mode
-                            </span>
-                            <button
-                              onClick={() =>
-                                updateRoomSettings({
-                                  ...roomSettings,
-                                  isViewOnlyMode: !roomSettings.isViewOnlyMode,
-                                })
-                              }
-                              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                                roomSettings.isViewOnlyMode
-                                  ? "bg-red-600"
-                                  : "bg-gray-600"
-                              }`}
-                            >
-                              <span
-                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                  roomSettings.isViewOnlyMode
-                                    ? "translate-x-6"
-                                    : "translate-x-1"
-                                }`}
-                              />
-                            </button>
-                          </div>
-                        </div>
+                  {/* Notes Editor Container */}
+                  <div className="flex flex-col h-80">
+                    {/* Currently Editing Indicator */}
+                    {currentlyEditing.size > 0 && (
+                      <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
+                        <p className="text-blue-200 text-xs dark:text-blue-300">
+                          Currently editing:{" "}
+                          {Array.from(currentlyEditing)
+                            .map((user) => user.userName)
+                            .join(", ")}
+                        </p>
                       </div>
                     )}
-                  </div>
-                )}
-              </div>
 
-              {/* Bottom Right - User Profiles */}
-              <div className="absolute bottom-8 right-8 z-20">
-                <div className="text-center">
-                  {/* User Circles Row - Clickable */}
-                  <div
-                    className="flex items-center justify-center mb-2 cursor-pointer"
-                    onClick={() => setIsUserListOpen(!isUserListOpen)}
-                    style={{ pointerEvents: "auto" }}
-                  >
-                    {/* Display up to 3 users */}
-                    {displayUsers.map((user, index) => (
+                    {/* Access Control Message */}
+                    {currentUser?.isGuest && (
                       <div
-                        key={user.id}
-                        className="relative"
-                        style={{
-                          marginLeft: index > 0 ? "-20px" : "0",
-                          zIndex: displayUsers.length - index,
-                        }}
+                        className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg border border-blue-400 border-opacity-30 flex-shrink-0 dark:bg-blue-900/30 dark:border-blue-700"
+                        style={{ maxWidth: 340 }}
                       >
-                        <div
-                          className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 shadow-lg transition-all duration-200 hover:scale-110 ${
-                            Array.from(currentlyEditing).some(
-                              (editor) => editor.userId === user.id
-                            )
-                              ? "border-blue-400 ring-2 ring-blue-400 ring-opacity-50"
-                              : "border-white/60"
-                          } ${
-                            user.isGuest
-                              ? "bg-gray-600"
-                              : getAvatarColor(user.id)
-                          }`}
-                        >
-                          {user.isGuest ? "👤" : getInitials(user.name)}
-                        </div>
-                      </div>
-                    ))}
-
-                    {/* Show +n more if there are more than 3 users */}
-                    {remainingUsers > 0 && (
-                      <div
-                        className="relative"
-                        style={{ marginLeft: "-10px", zIndex: 0 }}
-                      >
-                        <div className="w-10 h-10 rounded-full bg-gray-600 border-white border-2 flex items-center justify-center text-white text-xs font-bold shadow-lg hover:scale-110 transition-all duration-200">
-                          +{remainingUsers}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Online Status */}
-                  <div className="flex items-center justify-center space-x-1">
-                    <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                    <span className="text-white text-sm font-medium">
-                      {roomUsers.length} online
-                    </span>
-                  </div>
-
-                  {/* User List Panel */}
-                  {isUserListOpen && (
-                    <div className="absolute bottom-16 right-0 w-80 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl">
-                      {/* Header with Room Code */}
-                      <div className="flex flex-col p-4 border-b border-gray-600">
-                        <div className="flex justify-between items-center mb-2">
-                          <h3 className="text-white font-semibold text-lg">
-                            Room Members
-                          </h3>
+                        <div className="text-center">
+                          <p className="text-blue-200 text-sm font-medium mb-1 dark:text-blue-300">
+                            🔒 Want to edit notes? Please login first!
+                          </p>
+                          <p className="text-blue-300 text-xs mb-2 dark:text-blue-400">
+                            Guest users can view notes but need to sign in to
+                            make edits
+                          </p>
                           <button
-                            onClick={() => setIsUserListOpen(false)}
-                            className="text-gray-400 hover:text-white transition-colors"
+                            onClick={() => (window.location.href = "/")}
+                            className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200 dark:bg-blue-700 dark:hover:bg-blue-600"
                           >
-                            ✕
+                            Go to Login
                           </button>
                         </div>
-                        <div className="flex items-center space-x-2 mt-1">
-                          <span className="text-xs text-gray-400">
-                            Room Code:
+                      </div>
+                    )}
+
+                    {/* View-Only Mode Message for all users */}
+                    {!currentUser?.isGuest && roomSettings.isViewOnlyMode && (
+                      <div className="mb-2 p-2 bg-yellow-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-yellow-900/30">
+                        <p className="text-yellow-200 text-xs text-center dark:text-yellow-300">
+                          This room is in view-only mode
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Text Editor - Takes remaining space */}
+                    <div className="flex-1 min-h-0">
+                      {isLoadingNotes ? (
+                        <div className="flex items-center justify-center h-full">
+                          <div className="text-center">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-2"></div>
+                            <p className="text-gray-400 text-sm dark:text-gray-500">
+                              Loading notes...
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <textarea
+                          value={notesContent}
+                          onChange={(e) => setNotesContent(e.target.value)}
+                          onFocus={handleNotesEditingStart}
+                          onBlur={handleNotesEditingStop}
+                          disabled={!canEditNotes()}
+                          placeholder="Start typing your collaborative notes here"
+                          className={`w-full h-full bg-gray-800 bg-opacity-50 text-white p-4 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 resize-none font-mono leading-relaxed ${
+                            !canEditNotes()
+                              ? "cursor-not-allowed opacity-60"
+                              : ""
+                          } dark:bg-gray-700 dark:bg-opacity-50`}
+                          style={{
+                            pointerEvents: "auto",
+                            minHeight: "200px",
+                            resize: "both",
+                            overflowX: "auto",
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Footer with Google Drive link and status */}
+                  <div className="border-t border-gray-600 pt-4">
+                    <div className="flex justify-between items-center">
+                      <div className="text-xs text-gray-400">
+                        <div className="flex items-center space-x-1">
+                          <span>📄</span>
+                          <span>Auto-synced to Google Drive</span>
+                        </div>
+                      </div>
+                      {googleDocLink && (
+                        <a
+                          href={googleDocLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors"
+                          style={{ pointerEvents: "auto" }}
+                        >
+                          Open in Drive
+                        </a>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500 mt-2">
+                      - Changes are automatically saved and synced with all room
+                      members
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Left Menu - Three Dots */}
+            <div className="absolute bottom-8 left-8 z-20">
+              {/* Three Dots Button */}
+              <button
+                onClick={toggleMenu}
+                className="w-7 h-7 bg-black bg-opacity-80 hover:bg-opacity-90 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-300 border-2 border-white border-opacity-60 shadow-xl"
+                style={{ pointerEvents: "auto" }}
+              >
+                <div className="flex flex-row space-x-1">
+                  <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
+                  <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
+                  <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
+                </div>
+              </button>
+
+              {/* Dropdown Menu */}
+              {isMenuOpen && (
+                <div className="absolute bottom-20 left-0 w-72 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl">
+                  {/* Categories Section */}
+                  <div className="mb-6">
+                    <h3 className="text-white font-semibold mb-4 text-sm">
+                      Category &gt;
+                    </h3>
+                    <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-700">
+                      <div
+                        className="flex space-x-2 pb-2"
+                        style={{ minWidth: "max-content" }}
+                      >
+                        {Object.entries(musicCategories).map(
+                          ([key, category]) => (
+                            <button
+                              key={key}
+                              onClick={() => handleCategoryChange(key)}
+                              className={`px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 whitespace-nowrap ${
+                                selectedCategory === key
+                                  ? "bg-white bg-opacity-80 text-black shadow-md"
+                                  : "bg-gray-700 bg-opacity-70 text-white hover:bg-gray-600 hover:bg-opacity-80"
+                              }`}
+                            >
+                              {category.name}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sound SVG Scroller Section */}
+                  <div>
+                    <h3 className="text-white font-semibold mb-2 text-sm">
+                      Sound
+                    </h3>
+                    <div className="flex items-center space-x-3">
+                      <div className="text-white text-lg">🔊</div>
+                      <div className="flex-1">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={volume}
+                          onChange={handleVolumeChange}
+                          className="w-full h-3 bg-gray-600 bg-opacity-80 rounded-full appearance-none cursor-pointer slider"
+                          style={{
+                            background: `linear-gradient(to right, #fff 0%, #fff ${volume}%, rgba(100,100,100,0.8) ${volume}%, rgba(100,100,100,0.8) 100%)`,
+                            pointerEvents: "auto",
+                          }}
+                        />
+                      </div>
+                      <span className="text-white text-sm font-bold min-w-[35px] bg-gray-700 bg-opacity-70 px-2 py-1 rounded">
+                        {volume}%
+                      </span>
+                    </div>
+
+                    {/* Alternative: System Volume Reminder */}
+                    <div className="mt-3 flex items-center justify-center">
+                      <span className="text-gray-400 text-xs">
+                        💡 Tip: Use your device&apos;s volume controls for
+                        immediate effect
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Admin Controls Section */}
+                  {isRoomAdmin && (
+                    <div className="mt-6 pt-6 border-t border-gray-600">
+                      <h3 className="text-white font-semibold mb-4 text-sm">
+                        🛡️ Admin Controls
+                      </h3>
+
+                      <div className="space-y-3">
+                        {/* Guest Login Message */}
+                        <div className="flex items-center justify-between">
+                          <span className="text-gray-300 text-sm">
+                            Guest editing
                           </span>
-                          <span className="font-mono text-xs bg-gray-800 px-2 py-1 rounded text-yellow-300 select-all">
-                            {roomCode || "..."}
+                          <span className="text-gray-400 text-xs px-2 py-1 bg-gray-700 rounded">
+                            Login required
                           </span>
                         </div>
 
-                        {roomPassword && (
-                          <div className="flex items-center space-x-2 mt-1">
-                            <span className="text-xs text-gray-400">
-                              Room Password:
-                            </span>
-                            <span className="font-mono text-xs bg-gray-800 px-2 py-1 rounded text-red-300 select-all">
-                              {String(currentUser?.id) === String(roomAdminId)
-                                ? roomPassword
-                                : "****"}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* User List */}
-                      <div className="p-4">
-                        <div
-                          className="space-y-3 overflow-y-auto"
-                          style={{ maxHeight: "27vh" }}
-                        >
-                          {roomUsers.map((user) => (
-                            <div
-                              key={user.id}
-                              className="flex items-center justify-between p-3 bg-gray-800 bg-opacity-50 rounded-lg hover:bg-opacity-70 transition-all duration-200"
-                            >
-                              {/* Avatar and Name */}
-                              <div className="flex items-center space-x-3">
-                                <div
-                                  className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 ${
-                                    Array.from(currentlyEditing).some(
-                                      (editor) => editor.userId === user.id
-                                    )
-                                      ? "border-blue-400 ring-2 ring-blue-400 ring-opacity-50"
-                                      : "border-white/60"
-                                  } ${
-                                    user.isGuest
-                                      ? "bg-gray-600"
-                                      : getAvatarColor(user.id)
-                                  }`}
-                                >
-                                  {user.isGuest ? "👤" : getInitials(user.name)}
-                                </div>
-                                <div>
-                                  <p className="text-white font-medium text-sm">
-                                    {user.name}
-                                  </p>
-                                  <div className="flex items-center space-x-2 mt-1">
-                                    {user.id === currentUser?.id && (
-                                      <span className="text-green-300 text-xs bg-green-600 bg-opacity-30 px-2 py-1 rounded-full">
-                                        You
-                                      </span>
-                                    )}
-                                    {roomAdminId &&
-                                      String(user.id) ===
-                                        String(roomAdminId) && (
-                                        <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
-                                          👑 Admin
-                                        </span>
-                                      )}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Remove Button: Always show, but only clickable for true admin (not self) */}
-                              <button
-                                onClick={() => {
-                                  if (
-                                    String(currentUser?.id) ===
-                                      String(roomAdminId) &&
-                                    user.id !== currentUser?.id
-                                  ) {
-                                    handleRemoveUser(user.id, user.name);
-                                  }
-                                }}
-                                disabled={
-                                  !(
-                                    String(currentUser?.id) ===
-                                      String(roomAdminId) &&
-                                    user.id !== currentUser?.id
-                                  )
-                                }
-                                className={`p-2 rounded-full transition-colors ${
-                                  String(currentUser?.id) ===
-                                    String(roomAdminId) &&
-                                  user.id !== currentUser?.id
-                                    ? "text-red-400 hover:text-red-300 hover:bg-red-500 hover:bg-opacity-20 cursor-pointer"
-                                    : "text-gray-600 cursor-not-allowed opacity-50"
-                                }`}
-                                title={
-                                  String(currentUser?.id) !==
-                                  String(roomAdminId)
-                                    ? "Only admins can remove users"
-                                    : user.id === currentUser?.id
-                                    ? "You cannot remove yourself"
-                                    : "Remove user from room"
-                                }
-                              >
-                                <svg
-                                  width="16"
-                                  height="16"
-                                  viewBox="0 0 24 24"
-                                  fill="currentColor"
-                                >
-                                  <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                                </svg>
-                              </button>
-                            </div>
-                          ))}
+                        {/* View Only Mode Toggle */}
+                        <div className="flex items-center justify-between">
+                          <span className="text-gray-300 text-sm">
+                            View-only mode
+                          </span>
+                          <button
+                            onClick={() =>
+                              updateRoomSettings({
+                                ...roomSettings,
+                                isViewOnlyMode: !roomSettings.isViewOnlyMode,
+                              })
+                            }
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                              roomSettings.isViewOnlyMode
+                                ? "bg-red-600"
+                                : "bg-gray-600"
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                roomSettings.isViewOnlyMode
+                                  ? "translate-x-6"
+                                  : "translate-x-1"
+                              }`}
+                            />
+                          </button>
                         </div>
                       </div>
                     </div>
                   )}
                 </div>
-              </div>
+              )}
+            </div>
 
-              {/* Chat Sidebar */}
-              {/* Chat Sidebar with animation */}
-              <div
-                className={`fixed top-0 right-0 h-full z-40 bg-white shadow-2xl border-l border-gray-300 transition-transform duration-500 ease-in-out ${
-                  isChatOpen ? "translate-x-0" : "translate-x-full"
-                }`}
-                style={{ width: "19.5vw", minWidth: 260, maxWidth: 400 }}
-              >
-                <div className="h-full flex flex-col">
-                  <div className="flex-1 overflow-y-auto">
-                    {/* ChatApp component */}
-                    <ChatApp 
-                      isVisible={isChatOpen}
-                      onUnreadCountChange={setUnreadMessageCount}
-                    />
+            {/* Bottom Right - User Profiles */}
+            <div className="absolute bottom-8 right-8 z-20">
+              <div className="text-center">
+                {/* User Circles Row - Clickable */}
+                <div
+                  className="flex items-center justify-center mb-2 cursor-pointer"
+                  onClick={() => setIsUserListOpen(!isUserListOpen)}
+                  style={{ pointerEvents: "auto" }}
+                >
+                  {/* Display up to 3 users */}
+                  {displayUsers.map((user, index) => (
+                    <div
+                      key={user.id}
+                      className="relative"
+                      style={{
+                        marginLeft: index > 0 ? "-20px" : "0",
+                        zIndex: displayUsers.length - index,
+                      }}
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 shadow-lg transition-all duration-200 hover:scale-110 ${
+                          Array.from(currentlyEditing).some(
+                            (editor) => editor.userId === user.id
+                          )
+                            ? "border-blue-400 ring-2 ring-blue-400 ring-opacity-50"
+                            : "border-white/60"
+                        } ${
+                          user.isGuest ? "bg-gray-600" : getAvatarColor(user.id)
+                        }`}
+                      >
+                        {user.isGuest ? "👤" : getInitials(user.name)}
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Show +n more if there are more than 3 users */}
+                  {remainingUsers > 0 && (
+                    <div
+                      className="relative"
+                      style={{ marginLeft: "-10px", zIndex: 0 }}
+                    >
+                      <div className="w-10 h-10 rounded-full bg-gray-600 border-white border-2 flex items-center justify-center text-white text-xs font-bold shadow-lg hover:scale-110 transition-all duration-200">
+                        +{remainingUsers}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Online Status */}
+                <div className="flex items-center justify-center space-x-1">
+                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                  <span className="text-white text-sm font-medium">
+                    {roomUsers.length} online
+                  </span>
+                </div>
+
+                {/* User List Panel */}
+                {isUserListOpen && (
+                  <div className="absolute bottom-16 right-0 w-80 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl">
+                    {/* Header with Room Code */}
+                    <div className="flex flex-col p-4 border-b border-gray-600">
+                      <div className="flex justify-between items-center mb-2">
+                        <h3 className="text-white font-semibold text-lg">
+                          Room Members
+                        </h3>
+                        <button
+                          onClick={() => setIsUserListOpen(false)}
+                          className="text-gray-400 hover:text-white transition-colors"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <div className="flex items-center space-x-2 mt-1">
+                        <span className="text-xs text-gray-400">
+                          Room Code:
+                        </span>
+                        <span className="font-mono text-xs bg-gray-800 px-2 py-1 rounded text-yellow-300 select-all">
+                          {roomCode || "..."}
+                        </span>
+                      </div>
+
+                      {roomPassword && (
+                        <div className="flex items-center space-x-2 mt-1">
+                          <span className="text-xs text-gray-400">
+                            Room Password:
+                          </span>
+                          <span className="font-mono text-xs bg-gray-800 px-2 py-1 rounded text-red-300 select-all">
+                            {String(currentUser?.id) === String(roomAdminId)
+                              ? roomPassword
+                              : "****"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* User List */}
+                    <div className="p-4">
+                      <div
+                        className="space-y-3 overflow-y-auto"
+                        style={{ maxHeight: "27vh" }}
+                      >
+                        {roomUsers.map((user) => (
+                          <div
+                            key={user.id}
+                            className="flex items-center justify-between p-3 bg-gray-800 bg-opacity-50 rounded-lg hover:bg-opacity-70 transition-all duration-200"
+                          >
+                            {/* Avatar and Name */}
+                            <div className="flex items-center space-x-3">
+                              <div
+                                className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 ${
+                                  Array.from(currentlyEditing).some(
+                                    (editor) => editor.userId === user.id
+                                  )
+                                    ? "border-blue-400 ring-2 ring-blue-400 ring-opacity-50"
+                                    : "border-white/60"
+                                } ${
+                                  user.isGuest
+                                    ? "bg-gray-600"
+                                    : getAvatarColor(user.id)
+                                }`}
+                              >
+                                {user.isGuest ? "👤" : getInitials(user.name)}
+                              </div>
+                              <div>
+                                <p className="text-white font-medium text-sm">
+                                  {user.name}
+                                </p>
+                                <div className="flex items-center space-x-2 mt-1">
+                                  {user.id === currentUser?.id && (
+                                    <span className="text-green-300 text-xs bg-green-600 bg-opacity-30 px-2 py-1 rounded-full">
+                                      You
+                                    </span>
+                                  )}
+                                  {roomAdminId &&
+                                    String(user.id) === String(roomAdminId) && (
+                                      <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
+                                        👑 Admin
+                                      </span>
+                                    )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Remove Button: Always show, but only clickable for true admin (not self) */}
+                            <button
+                              onClick={() => {
+                                if (
+                                  String(currentUser?.id) ===
+                                    String(roomAdminId) &&
+                                  user.id !== currentUser?.id
+                                ) {
+                                  handleRemoveUser(user.id, user.name);
+                                }
+                              }}
+                              disabled={
+                                !(
+                                  String(currentUser?.id) ===
+                                    String(roomAdminId) &&
+                                  user.id !== currentUser?.id
+                                )
+                              }
+                              className={`p-2 rounded-full transition-colors ${
+                                String(currentUser?.id) ===
+                                  String(roomAdminId) &&
+                                user.id !== currentUser?.id
+                                  ? "text-red-400 hover:text-red-300 hover:bg-red-500 hover:bg-opacity-20 cursor-pointer"
+                                  : "text-gray-600 cursor-not-allowed opacity-50"
+                              }`}
+                              title={
+                                String(currentUser?.id) !== String(roomAdminId)
+                                  ? "Only admins can remove users"
+                                  : user.id === currentUser?.id
+                                  ? "You cannot remove yourself"
+                                  : "Remove user from room"
+                              }
+                            >
+                              <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                              >
+                                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                              </svg>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
+                )}
+              </div>
+            </div>
+
+            {/* Chat Sidebar */}
+            {/* Chat Sidebar with animation */}
+            <div
+              className={`fixed top-0 right-0 h-full z-40 bg-white shadow-2xl border-l border-gray-300 transition-transform duration-500 ease-in-out ${
+                isChatOpen ? "translate-x-0" : "translate-x-full"
+              }`}
+              style={{ width: "19.5vw", minWidth: 260, maxWidth: 400 }}
+            >
+              <div className="h-full flex flex-col">
+                <div className="flex-1 overflow-y-auto">
+                  {/* ChatApp component */}
+                  <ChatApp
+                    isVisible={isChatOpen}
+                    onUnreadCountChange={setUnreadMessageCount}
+                  />
                 </div>
               </div>
+            </div>
 
-              {/* Main Content Slide Animation - background and main content slide, BaseController stays centered */}
+            {/* Main Content Slide Animation - background and main content slide, BaseController stays centered */}
+            <div
+              className={`relative transition-transform duration-500 ease-in-out ${
+                isChatOpen ? "-translate-x-[19.5vw]" : ""
+              }`}
+              style={{ willChange: "transform" }}
+            >
+              {/* Background image/layer and all main content except BaseController */}
               <div
-                className={`relative transition-transform duration-500 ease-in-out ${
-                  isChatOpen ? "-translate-x-[19.5vw]" : ""
-                }`}
-                style={{ willChange: "transform" }}
-              >
-                {/* Background image/layer and all main content except BaseController */}
-                <div
-                  className="absolute inset-0 -z-10 bg-cover bg-center"
-                  style={{ backgroundImage: "url('/your-bg-image-path.jpg')" }}
-                />
-                {/* ...existing main content (children, overlays, etc.)... */}
-                {/* The rest of your main content goes here, but NOT the BaseController */}
-              </div>
-
-              {/* Bottom Center - Base Controller (always centered, never slides) */}
-              <BaseController
-                onEndCall={handleEndCall}
-                onToggleMute={handleToggleMute}
-                onToggleVideo={handleToggleVideo}
-                onToggleChat={handleToggleChat}
-                isMuted={isMuted}
-                isVideoOff={isVideoOff}
-                isChatOpen={isChatOpen}
-                unreadMessageCount={unreadMessageCount}
+                className="absolute inset-0 -z-10 bg-cover bg-center"
+                style={{ backgroundImage: "url('/your-bg-image-path.jpg')" }}
               />
-
-              {/* for chatgpt integration */}
-
-              {/* --- Add this block for your ChatGPT widget --- */}
-              <div
-                className="fixed top-8 right-8 z-50"
-                style={{ pointerEvents: "auto" }}
-              >
-                {/* <ChatGPTWidget /> */}
-              </div>
-              {/* --- End ChatGPT widget block --- */}
+              {/* ...existing main content (children, overlays, etc.)... */}
+              {/* The rest of your main content goes here, but NOT the BaseController */}
             </div>
+
+            {/* Bottom Center - Base Controller (always centered, never slides) */}
+            <BaseController
+              onEndCall={handleEndCall}
+              onToggleMute={handleToggleMute}
+              onToggleVideo={handleToggleVideo}
+              onToggleChat={handleToggleChat}
+              isMuted={isMuted}
+              isVideoOff={isVideoOff}
+              isChatOpen={isChatOpen}
+              unreadMessageCount={unreadMessageCount}
+            />
+
+            {/* for chatgpt integration */}
+
+            {/* --- Add this block for your ChatGPT widget --- */}
+            <div
+              className="fixed top-8 right-8 z-50"
+              style={{ pointerEvents: "auto" }}
+            >
+              {/* <ChatGPTWidget /> */}
+            </div>
+            {/* --- End ChatGPT widget block --- */}
+          </div>
           ) : (
-            <div className="flex items-center justify-center w-full h-full bg-black">
-              <div className="text-center">
-                <p className="text-white text-2xl mb-4">
-                  Please add a YouTube link for{" "}
-                  {musicCategories[selectedCategory].name}
-                </p>
-                <div className="text-6xl mb-4">🎵</div>
-              </div>
+          <div className="flex items-center justify-center w-full h-full bg-black">
+            <div className="text-center">
+              <p className="text-white text-2xl mb-4">
+                Please add a YouTube link for{" "}
+                {musicCategories[selectedCategory].name}
+              </p>
+              <div className="text-6xl mb-4">🎵</div>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </>
   );
 };
-
-
 
 export default Page;
