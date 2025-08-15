@@ -32,12 +32,8 @@ const BaseController = ({
         {/* Mute/Unmute Button */}
         <button
           onClick={onToggleMute}
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
-            isMuted 
-              ? 'bg-red-600 hover:bg-red-700' 
-              : 'bg-gray-600 hover:bg-gray-700'
-          }`}
-          title={isMuted ? "Unmute" : "Mute"}
+          className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg bg-gray-600 hover:bg-gray-700"
+          title="Mute/Unmute"
           style={{ pointerEvents: "auto" }}
         >
           {isMuted ? (
@@ -53,32 +49,9 @@ const BaseController = ({
 
         {/* Video On/Off Button */}
         <button
-          onClick={async () => {
-            // Easy video toggle logic
-            try {
-              if (isVideoOff) {
-                // Turn video ON
-                if (window.webRTCManagerInstance) {
-                  await window.webRTCManagerInstance.startVideoTracks();
-                }
-              } else {
-                // Turn video OFF
-                if (window.webRTCManagerInstance) {
-                  window.webRTCManagerInstance.stopVideoTracks();
-                }
-              }
-              // Call parent callback to update isVideoOff state!
-              onToggleVideo();
-            } catch (err) {
-              console.error("Video toggle error:", err);
-            }
-          }}
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
-            isVideoOff 
-              ? 'bg-red-600 hover:bg-red-700' 
-              : 'bg-gray-600 hover:bg-gray-700'
-          }`}
-          title={isVideoOff ? "Turn On Video" : "Turn Off Video"}
+          onClick={onToggleVideo}
+          className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg bg-gray-600 hover:bg-gray-700"
+          title="Toggle Video"
           style={{ pointerEvents: "auto" }}
         >
           {isVideoOff ? (

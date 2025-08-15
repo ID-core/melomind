@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import io from "socket.io-client";
 import { useUser } from "@clerk/nextjs";
 import BaseController from "../../../components/BaseController";
-import webRTCManager from "../../../utils/webrtc";
 import ChatApp from "../../../components/ChatApp";
 
 
@@ -152,46 +151,6 @@ const Page = () => {
     newSocket.on("connect", async () => {
       console.log("Socket connected successfully!");
       console.log("User info:", user);
-      // Check if videos container exists
-      const videosContainer = document.getElementById('videos-container');
-      if (videosContainer) {
-        console.log("Videos container found");
-      } else {
-        console.error("Videos container not found");
-      }
-      // Initialize WebRTC manager
-      webRTCManager.init(newSocket, roomId, user.id);
-      console.log("WebRTC manager initialized");
-      
-      // Start video and audio automatically
-      try {
-        console.log("🎥 Starting user media (video and audio)");
-        console.log("👤 User ID:", user.id);
-        console.log("🔗 Socket ID:", newSocket.id);
-        
-        await webRTCManager.getUserMedia();
-        
-        console.log("✅ User media started successfully");
-        console.log("🎬 Local stream:", !!webRTCManager.localStream);
-        
-        if (webRTCManager.localStream) {
-          console.log("🎬 Local stream tracks:", webRTCManager.localStream.getTracks().length);
-          webRTCManager.localStream.getTracks().forEach((track, i) => {
-            console.log(`🎯 Initial Track ${i}: ${track.kind}, enabled=${track.enabled}, muted=${track.muted}, readyState=${track.readyState}`);
-          });
-        }
-        
-        // Update UI state to reflect that video is now on
-        setIsVideoOff(false);
-        setIsMuted(false);
-        console.log("🎮 UI state updated: video=ON, audio=ON");
-      } catch (error) {
-        console.error("❌ Error starting user media:", error);
-        // Keep video off if we can't get media
-        setIsVideoOff(true);
-        setIsMuted(true);
-        console.log("🎮 UI state updated: video=OFF, audio=OFF (due to error)");
-      }
       
       // Join the room
       newSocket.emit("join-room", { roomId, user });
@@ -217,31 +176,6 @@ const Page = () => {
       console.log("Received room-users:", users);
       console.log("Current user:", user);
       setRoomUsers(users);
-      
-      // Create WebRTC connections for new users, but only if we have local stream
-      users.forEach(roomUser => {
-        console.log(`Checking user ${roomUser.id} against current user ${user.id}`);
-        if (roomUser.id !== user.id && !webRTCManager.peerConnections.has(roomUser.id)) {
-          console.log(`Creating WebRTC offer for user ${roomUser.id} (from room-users)`);
-          // Small delay to ensure local stream is ready
-          setTimeout(() => {
-            if (webRTCManager.localStream) {
-              webRTCManager.createOffer(roomUser.id);
-            } else {
-              console.log("Local stream not ready, retrying in 1 second");
-              setTimeout(() => webRTCManager.createOffer(roomUser.id), 1000);
-            }
-          }, 500);
-        } else {
-          console.log(`Skipping WebRTC offer for user ${roomUser.id}`);
-          if (roomUser.id === user.id) {
-            console.log("User is current user");
-          }
-          if (webRTCManager.peerConnections.has(roomUser.id)) {
-            console.log("WebRTC connection already exists for this user");
-          }
-        }
-      });
     });
 
     // Listen for user joined
@@ -255,58 +189,12 @@ const Page = () => {
         }
         return prev;
       });
-      
-      // Create WebRTC connection for new user (if not ourselves)
-      console.log(`Checking user ${joinedUser.id} against current user ${user.id}`);
-      if (joinedUser.id !== user.id) {
-        console.log(`Creating WebRTC offer for user ${joinedUser.id}`);
-        // Small delay to ensure local stream is ready
-        setTimeout(() => {
-          if (webRTCManager.localStream) {
-            webRTCManager.createOffer(joinedUser.id);
-          } else {
-            console.log("Local stream not ready, retrying in 1 second");
-            setTimeout(() => webRTCManager.createOffer(joinedUser.id), 1000);
-          }
-        }, 500);
-      } else {
-        console.log(`Skipping WebRTC offer for user ${joinedUser.id} (is current user)`);
-      }
     });
 
     // Listen for user left
     newSocket.on("user-left", (userId) => {
       console.log("Received user-left:", userId);
       setRoomUsers((prev) => prev.filter((u) => u.id !== userId));
-      // Clean up WebRTC connection for this user
-      webRTCManager.cleanupPeerConnection(userId);
-    });
-
-    // Listen for WebRTC events
-    newSocket.on("webrtc-offer", (data) => {
-      console.log("Received WebRTC offer from socket:", data);
-      webRTCManager.handleOffer(data);
-    });
-
-    newSocket.on("webrtc-answer", (data) => {
-      console.log("Received WebRTC answer from socket:", data);
-      webRTCManager.handleAnswer(data);
-    });
-
-    newSocket.on("webrtc-ice-candidate", (data) => {
-      console.log("Received WebRTC ICE candidate from socket:", data);
-      webRTCManager.handleIceCandidate(data);
-    });
-
-    newSocket.on("user-mute-status", (data) => {
-      console.log("User mute status:", data);
-      // Handle remote user mute status if needed
-    });
-
-    newSocket.on("user-video-status", (data) => {
-      console.log("User video status:", data);
-      // Handle remote user video status if needed
-      // For example, you might want to update UI to show/hide video elements
     });
 
     // Cleanup on unmount
@@ -316,9 +204,6 @@ const Page = () => {
         console.log("Emitting leave-room event");
         newSocket.emit("leave-room", { roomId, userId: user.id });
       }
-      // Clean up WebRTC connections
-      console.log("Cleaning up WebRTC connections");
-      webRTCManager.cleanup();
       console.log("Disconnecting socket");
       newSocket.disconnect();
     };
@@ -600,47 +485,11 @@ const Page = () => {
   };
 
   const handleToggleMute = async () => {
-    console.log("Toggling mute");
-    console.log("Current WebRTC manager state:", {
-      localStream: !!webRTCManager.localStream,
-      isMuted: webRTCManager.isMuted,
-      peerConnections: webRTCManager.peerConnections.size
-    });
-    
-    // Toggle mute state using WebRTC manager
-    const newMuteState = webRTCManager.toggleMute();
-    setIsMuted(newMuteState);
-    
-    // If unmuting, ensure we have audio access
-    if (!newMuteState && !webRTCManager.localStream) {
-      console.log("Requesting audio access");
-      try {
-        await webRTCManager.getUserMedia();
-        console.log("Audio access granted");
-      } catch (error) {
-        console.error("Error accessing microphone:", error);
-        // Revert mute state if we can't access microphone
-        webRTCManager.toggleMute();
-        setIsMuted(true);
-      }
-    }
-    
-    console.log(newMuteState ? "Muted" : "Unmuted");
+    setIsMuted((prev) => !prev);
   };
 
   const handleToggleVideo = () => {
-    console.log("🎥 Toggling video");
-    console.log("🎥 Current WebRTC manager state:", {
-      localStream: !!webRTCManager.localStream,
-      isVideoOff: webRTCManager.isVideoOff,
-      peerConnections: webRTCManager.peerConnections.size
-    });
-    
-    // Use WebRTC manager's simple toggle (enable/disable tracks only, don't stop them)
-    const newVideoState = webRTCManager.toggleVideo();
-    setIsVideoOff(newVideoState);
-    
-    console.log(`🎥 Video toggled to: ${newVideoState ? 'Off' : 'On'}`);
+    setIsVideoOff((prev) => !prev);
   };
 
   const handleToggleChat = () => {
@@ -768,15 +617,7 @@ const Page = () => {
 
   // Show loading screen while Clerk is loading
   if (!isLoaded) {
-    // Check if videos container exists
-    if (typeof document !== 'undefined') {
-      const videosContainer = document.getElementById('videos-container');
-      if (videosContainer) {
-        console.log("Videos container found in loading screen");
-      } else {
-        console.error("Videos container not found in loading screen");
-      }
-    }
+    // Remove DOM check for videos container here
     return (
       <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center">
         <div className="text-center">
@@ -1433,5 +1274,7 @@ const Page = () => {
     </>
   );
 };
+
+
 
 export default Page;
