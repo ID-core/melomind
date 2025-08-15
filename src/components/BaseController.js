@@ -9,7 +9,8 @@ const BaseController = ({
   onToggleChat = () => {},
   isMuted = false,
   isVideoOff = false,
-  isChatOpen = false
+  isChatOpen = false,
+  unreadMessageCount = 0
 }) => {
   return (
     <div className="absolute bottom-8 left-1/2 flex justify-between items-center transform -translate-x-1/2 z-20">
@@ -52,7 +53,26 @@ const BaseController = ({
 
         {/* Video On/Off Button */}
         <button
-          onClick={onToggleVideo}
+          onClick={async () => {
+            // Easy video toggle logic
+            try {
+              if (isVideoOff) {
+                // Turn video ON
+                if (window.webRTCManagerInstance) {
+                  await window.webRTCManagerInstance.startVideoTracks();
+                }
+              } else {
+                // Turn video OFF
+                if (window.webRTCManagerInstance) {
+                  window.webRTCManagerInstance.stopVideoTracks();
+                }
+              }
+              // Call parent callback to update isVideoOff state!
+              onToggleVideo();
+            } catch (err) {
+              console.error("Video toggle error:", err);
+            }
+          }}
           className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
             isVideoOff 
               ? 'bg-red-600 hover:bg-red-700' 
@@ -87,10 +107,14 @@ const BaseController = ({
             <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
           </svg>
           
-          {/* Chat notification indicator (optional) */}
-          {/* You can uncomment this if you want to show unread messages
-          <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></div>
-          */}
+          {/* Unread messages indicator */}
+          {unreadMessageCount > 0 && !isChatOpen && (
+            <div className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-500 rounded-full flex items-center justify-center">
+              <span className="text-white text-xs font-bold px-1">
+                {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+              </span>
+            </div>
+          )}
         </button>
 
       </div>

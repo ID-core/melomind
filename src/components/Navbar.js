@@ -2,7 +2,9 @@
 "use client"; // If using Next.js app directory
 
 import { useState } from "react";
+import ThemeToggle from "@/components/ThemeToggle";
 import Link from "next/link";
+
 import {
   ClerkProvider,
   SignInButton,
@@ -11,7 +13,6 @@ import {
   SignedOut,
   UserButton,
 } from '@clerk/nextjs'
-import ThemeToggle from "@/components/ThemeToggle";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -19,9 +20,10 @@ const Navbar = () => {
   return (
     <nav className="bg-gray-400/30 dark:bg-gray-800/30 shadow">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
+        <div className="flex justify-between h-16 items-center"
+        style={{ fontFamily: 'Kablammo' }}>
           <Link href="#" className="text-xl font-semibold text-gray-800 dark:text-gray-200">
-            Navbar
+            Melomind
           </Link>
           <div className="lg:hidden">
             <button
@@ -55,12 +57,12 @@ const Navbar = () => {
           </div>
           <ul className="hidden lg:flex space-x-6 justify-end items-center">
             <li>
-              <Link href="#" className="text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
+              <Link href="/" className="text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
                 Home
               </Link>
             </li>
             <li>
-              <Link href="#" className="text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
+              <Link href="/features" className="text-gray-800 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400 font-medium">
                 Features
               </Link>
             </li>

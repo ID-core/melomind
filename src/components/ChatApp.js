@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 
-export default function ChatApp({ onBack }) {
+export default function ChatApp({ onBack, onUnreadCountChange, isVisible = true }) {
   const [socket, setSocket] = useState(null);
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState("");
@@ -13,7 +13,11 @@ export default function ChatApp({ onBack }) {
 
   useEffect(() => {
     // Initialize socket connection
-    const socketIo = io();
+    const socketIo = io('http://localhost:3000', {
+      transports: ['polling', 'websocket'],
+      upgrade: true,
+      rememberUpgrade: false
+    });
 
     socketIo.on("connect", () => {
       console.log("Connected to server");
@@ -26,6 +30,14 @@ export default function ChatApp({ onBack }) {
       setIsConnected(false);
     });
 
+    socketIo.on("connect_error", (error) => {
+      console.error("Socket.io connection error:", error);
+    });
+
+    socketIo.on("error", (error) => {
+      console.error("Socket.io error:", error);
+    });
+
     socketIo.on("chat message", (messageData) => {
       console.log("Client: New Message:", messageData);
       const newMessage = {
@@ -34,8 +46,14 @@ export default function ChatApp({ onBack }) {
         timestamp: messageData.timestamp,
         senderId: messageData.senderId,
         isOwnMessage: messageData.senderId === socketIo.id,
+        isRead: isVisible, // Mark as read if chat is currently visible
       };
       setMessages((prev) => [...prev, newMessage]);
+      
+      // If it's not our own message and chat is not visible, increment unread count
+      if (!newMessage.isOwnMessage && !isVisible && onUnreadCountChange) {
+        onUnreadCountChange(prev => prev + 1);
+      }
     });
 
     setSocket(socketIo);
@@ -50,6 +68,15 @@ export default function ChatApp({ onBack }) {
     // Auto scroll to bottom when new messages arrive
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Clear unread count when chat becomes visible
+  useEffect(() => {
+    if (isVisible && onUnreadCountChange) {
+      onUnreadCountChange(0);
+      // Mark all messages as read
+      setMessages(prev => prev.map(msg => ({ ...msg, isRead: true })));
+    }
+  }, [isVisible, onUnreadCountChange]);
 
   const handleSubmit = (e) => {
     e.preventDefault();

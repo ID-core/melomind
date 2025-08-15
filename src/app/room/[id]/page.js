@@ -78,20 +78,28 @@ const Page = () => {
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const iframeRef = useRef(null);
 
   // Initialize socket connection and join room
   useEffect(() => {
     if (!isLoaded) return; // Wait for Clerk to load
 
-    const newSocket = io();
+    console.log("Creating new socket connection");
+    const newSocket = io('http://localhost:3000', {
+      transports: ['polling', 'websocket'],
+      upgrade: true,
+      rememberUpgrade: false
+    });
+    console.log("Socket created:", newSocket);
     setSocket(newSocket);
 
     // Get current user info from Clerk or create guest user
     const getUserInfo = () => {
       // If Clerk user is authenticated, use that
       if (clerkUser && isLoaded) {
-        return {
+        console.log("Using Clerk user info");
+        const userInfo = {
           id: clerkUser.id,
           name:
             clerkUser.fullName ||
@@ -100,13 +108,17 @@ const Page = () => {
           avatar: clerkUser.imageUrl || null,
           isGuest: false,
         };
+        console.log("Clerk user info:", userInfo);
+        return userInfo;
       }
 
       // If not authenticated, check for existing guest session
       try {
         const guestData = sessionStorage.getItem("guestUser");
         if (guestData) {
+          console.log("Using existing guest session");
           const guest = JSON.parse(guestData);
+          console.log("Guest user info:", guest);
           return guest;
         }
       } catch {
@@ -114,6 +126,7 @@ const Page = () => {
       }
 
       // Create new guest user with distinctive name
+      console.log("Creating new guest user");
       const guestId = Date.now();
       const guestNumber = Math.floor(Math.random() * 9999) + 1;
       const guestUser = {
@@ -126,16 +139,19 @@ const Page = () => {
 
       // Store guest identity in sessionStorage for persistence
       sessionStorage.setItem("guestUser", JSON.stringify(guestUser));
+      console.log("New guest user info:", guestUser);
 
       return guestUser;
     };
 
     const user = getUserInfo();
+    console.log("Setting current user:", user);
     setCurrentUser(user);
 
     // Wait for socket to connect before joining room
-    newSocket.on("connect", () => {
+    newSocket.on("connect", async () => {
       console.log("Socket connected successfully!");
+      console.log("User info:", user);
       // Check if videos container exists
       const videosContainer = document.getElementById('videos-container');
       if (videosContainer) {
@@ -146,6 +162,37 @@ const Page = () => {
       // Initialize WebRTC manager
       webRTCManager.init(newSocket, roomId, user.id);
       console.log("WebRTC manager initialized");
+      
+      // Start video and audio automatically
+      try {
+        console.log("🎥 Starting user media (video and audio)");
+        console.log("👤 User ID:", user.id);
+        console.log("🔗 Socket ID:", newSocket.id);
+        
+        await webRTCManager.getUserMedia();
+        
+        console.log("✅ User media started successfully");
+        console.log("🎬 Local stream:", !!webRTCManager.localStream);
+        
+        if (webRTCManager.localStream) {
+          console.log("🎬 Local stream tracks:", webRTCManager.localStream.getTracks().length);
+          webRTCManager.localStream.getTracks().forEach((track, i) => {
+            console.log(`🎯 Initial Track ${i}: ${track.kind}, enabled=${track.enabled}, muted=${track.muted}, readyState=${track.readyState}`);
+          });
+        }
+        
+        // Update UI state to reflect that video is now on
+        setIsVideoOff(false);
+        setIsMuted(false);
+        console.log("🎮 UI state updated: video=ON, audio=ON");
+      } catch (error) {
+        console.error("❌ Error starting user media:", error);
+        // Keep video off if we can't get media
+        setIsVideoOff(true);
+        setIsMuted(true);
+        console.log("🎮 UI state updated: video=OFF, audio=OFF (due to error)");
+      }
+      
       // Join the room
       newSocket.emit("join-room", { roomId, user });
       console.log("Emitted join-room:", { roomId, user });
@@ -154,42 +201,76 @@ const Page = () => {
     // Handle connection errors
     newSocket.on("connect_error", (error) => {
       console.error("Socket connection error:", error);
+      console.error("Error details:", error.message, error.description, error.context);
     });
 
     newSocket.on("disconnect", (reason) => {
       console.log("Socket disconnected:", reason);
     });
 
+    newSocket.on("error", (error) => {
+      console.error("Socket.io error:", error);
+    });
+
     // Listen for room users updates
     newSocket.on("room-users", (users) => {
       console.log("Received room-users:", users);
+      console.log("Current user:", user);
       setRoomUsers(users);
       
-      // Create WebRTC connections for new users
-      users.forEach(user => {
-        if (user.id !== currentUser?.id && currentUser?.id && !webRTCManager.peerConnections.has(user.id)) {
-          console.log(`Creating WebRTC offer for user ${user.id} (from room-users)`);
-          // Create offer for new user
-          webRTCManager.createOffer(user.id);
+      // Create WebRTC connections for new users, but only if we have local stream
+      users.forEach(roomUser => {
+        console.log(`Checking user ${roomUser.id} against current user ${user.id}`);
+        if (roomUser.id !== user.id && !webRTCManager.peerConnections.has(roomUser.id)) {
+          console.log(`Creating WebRTC offer for user ${roomUser.id} (from room-users)`);
+          // Small delay to ensure local stream is ready
+          setTimeout(() => {
+            if (webRTCManager.localStream) {
+              webRTCManager.createOffer(roomUser.id);
+            } else {
+              console.log("Local stream not ready, retrying in 1 second");
+              setTimeout(() => webRTCManager.createOffer(roomUser.id), 1000);
+            }
+          }, 500);
+        } else {
+          console.log(`Skipping WebRTC offer for user ${roomUser.id}`);
+          if (roomUser.id === user.id) {
+            console.log("User is current user");
+          }
+          if (webRTCManager.peerConnections.has(roomUser.id)) {
+            console.log("WebRTC connection already exists for this user");
+          }
         }
       });
     });
 
     // Listen for user joined
-    newSocket.on("user-joined", (user) => {
-      console.log("Received user-joined:", user);
+    newSocket.on("user-joined", (joinedUser) => {
+      console.log("Received user-joined:", joinedUser);
+      console.log("Current user:", user);
       setRoomUsers((prev) => {
-        const exists = prev.find((u) => u.id === user.id);
+        const exists = prev.find((u) => u.id === joinedUser.id);
         if (!exists) {
-          return [...prev, user];
+          return [...prev, joinedUser];
         }
         return prev;
       });
       
       // Create WebRTC connection for new user (if not ourselves)
-      if (user.id !== currentUser?.id && currentUser?.id) {
-        console.log(`Creating WebRTC offer for user ${user.id}`);
-        webRTCManager.createOffer(user.id);
+      console.log(`Checking user ${joinedUser.id} against current user ${user.id}`);
+      if (joinedUser.id !== user.id) {
+        console.log(`Creating WebRTC offer for user ${joinedUser.id}`);
+        // Small delay to ensure local stream is ready
+        setTimeout(() => {
+          if (webRTCManager.localStream) {
+            webRTCManager.createOffer(joinedUser.id);
+          } else {
+            console.log("Local stream not ready, retrying in 1 second");
+            setTimeout(() => webRTCManager.createOffer(joinedUser.id), 1000);
+          }
+        }, 500);
+      } else {
+        console.log(`Skipping WebRTC offer for user ${joinedUser.id} (is current user)`);
       }
     });
 
@@ -203,14 +284,17 @@ const Page = () => {
 
     // Listen for WebRTC events
     newSocket.on("webrtc-offer", (data) => {
+      console.log("Received WebRTC offer from socket:", data);
       webRTCManager.handleOffer(data);
     });
 
     newSocket.on("webrtc-answer", (data) => {
+      console.log("Received WebRTC answer from socket:", data);
       webRTCManager.handleAnswer(data);
     });
 
     newSocket.on("webrtc-ice-candidate", (data) => {
+      console.log("Received WebRTC ICE candidate from socket:", data);
       webRTCManager.handleIceCandidate(data);
     });
 
@@ -227,11 +311,15 @@ const Page = () => {
 
     // Cleanup on unmount
     return () => {
+      console.log("Cleaning up room page");
       if (roomId && user) {
+        console.log("Emitting leave-room event");
         newSocket.emit("leave-room", { roomId, userId: user.id });
       }
       // Clean up WebRTC connections
+      console.log("Cleaning up WebRTC connections");
       webRTCManager.cleanup();
+      console.log("Disconnecting socket");
       newSocket.disconnect();
     };
   }, [roomId, clerkUser, isLoaded]);
@@ -513,12 +601,19 @@ const Page = () => {
 
   const handleToggleMute = async () => {
     console.log("Toggling mute");
+    console.log("Current WebRTC manager state:", {
+      localStream: !!webRTCManager.localStream,
+      isMuted: webRTCManager.isMuted,
+      peerConnections: webRTCManager.peerConnections.size
+    });
+    
     // Toggle mute state using WebRTC manager
     const newMuteState = webRTCManager.toggleMute();
     setIsMuted(newMuteState);
     
     // If unmuting, ensure we have audio access
     if (!newMuteState && !webRTCManager.localStream) {
+      console.log("Requesting audio access");
       try {
         await webRTCManager.getUserMedia();
         console.log("Audio access granted");
@@ -533,31 +628,19 @@ const Page = () => {
     console.log(newMuteState ? "Muted" : "Unmuted");
   };
 
-  const handleToggleVideo = async () => {
-    console.log("Toggling video");
-    // Toggle video state using WebRTC manager
+  const handleToggleVideo = () => {
+    console.log("🎥 Toggling video");
+    console.log("🎥 Current WebRTC manager state:", {
+      localStream: !!webRTCManager.localStream,
+      isVideoOff: webRTCManager.isVideoOff,
+      peerConnections: webRTCManager.peerConnections.size
+    });
+    
+    // Use WebRTC manager's simple toggle (enable/disable tracks only, don't stop them)
     const newVideoState = webRTCManager.toggleVideo();
     setIsVideoOff(newVideoState);
     
-    // Handle track stopping/starting properly
-    if (newVideoState) {
-      console.log("Stopping video tracks");
-      // Stop video tracks when turning off
-      webRTCManager.stopVideoTracks();
-    } else {
-      // If turning video back on, start new video tracks
-      try {
-        console.log("Starting video tracks");
-        await webRTCManager.startVideoTracks();
-      } catch (error) {
-        console.error("Error starting video tracks:", error);
-        // Revert video state if we can't start video
-        webRTCManager.toggleVideo();
-        setIsVideoOff(true);
-      }
-    }
-    
-    console.log(newVideoState ? "Video Off" : "Video On");
+    console.log(`🎥 Video toggled to: ${newVideoState ? 'Off' : 'On'}`);
   };
 
   const handleToggleChat = () => {
@@ -1287,7 +1370,10 @@ const Page = () => {
                 <div className="h-full flex flex-col">
                   <div className="flex-1 overflow-y-auto">
                     {/* ChatApp component */}
-                    <ChatApp />
+                    <ChatApp 
+                      isVisible={isChatOpen}
+                      onUnreadCountChange={setUnreadMessageCount}
+                    />
                   </div>
                 </div>
               </div>
@@ -1317,6 +1403,7 @@ const Page = () => {
                 isMuted={isMuted}
                 isVideoOff={isVideoOff}
                 isChatOpen={isChatOpen}
+                unreadMessageCount={unreadMessageCount}
               />
 
               {/* for chatgpt integration */}

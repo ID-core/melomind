@@ -195,32 +195,71 @@ app.prepare().then(() => {
    // Handle WebRTC signaling
    socket.on('webrtc-offer', (data) => {
      const { targetUserId, offer } = data;
-     console.log(`WebRTC offer from ${socket.id} to ${targetUserId}`);
+     console.log(`WebRTC offer from ${socket.id} to user ${targetUserId}`);
      console.log('Offer data:', offer);
-     socket.to(targetUserId).emit('webrtc-offer', {
-       targetUserId: socket.id,
-       offer
+     
+     // Find the socket for the target user
+     const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
+       const userData = socketUsers.get(s.id);
+       return userData && String(userData.userId) === String(targetUserId);
      });
+     
+     if (targetSocket) {
+       console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
+       targetSocket.emit('webrtc-offer', {
+         targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
+         offer
+       });
+     } else {
+       console.error(`No socket found for user ${targetUserId}`);
+       console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
+     }
    });
 
    socket.on('webrtc-answer', (data) => {
      const { targetUserId, answer } = data;
-     console.log(`WebRTC answer from ${socket.id} to ${targetUserId}`);
+     console.log(`WebRTC answer from ${socket.id} to user ${targetUserId}`);
      console.log('Answer data:', answer);
-     socket.to(targetUserId).emit('webrtc-answer', {
-       targetUserId: socket.id,
-       answer
+     
+     // Find the socket for the target user
+     const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
+       const userData = socketUsers.get(s.id);
+       return userData && String(userData.userId) === String(targetUserId);
      });
+     
+     if (targetSocket) {
+       console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
+       targetSocket.emit('webrtc-answer', {
+         targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
+         answer
+       });
+     } else {
+       console.error(`No socket found for user ${targetUserId}`);
+       console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
+     }
    });
 
    socket.on('webrtc-ice-candidate', (data) => {
      const { targetUserId, candidate } = data;
-     console.log(`WebRTC ICE candidate from ${socket.id} to ${targetUserId}`);
+     console.log(`WebRTC ICE candidate from ${socket.id} to user ${targetUserId}`);
      console.log('ICE candidate data:', candidate);
-     socket.to(targetUserId).emit('webrtc-ice-candidate', {
-       targetUserId: socket.id,
-       candidate
+     
+     // Find the socket for the target user
+     const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
+       const userData = socketUsers.get(s.id);
+       return userData && String(userData.userId) === String(targetUserId);
      });
+     
+     if (targetSocket) {
+       console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
+       targetSocket.emit('webrtc-ice-candidate', {
+         targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
+         candidate
+       });
+     } else {
+       console.error(`No socket found for user ${targetUserId}`);
+       console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
+     }
    });
 
    socket.on('user-mute-status', (data) => {
@@ -230,16 +269,6 @@ app.prepare().then(() => {
      socket.to(roomId).emit('user-mute-status', {
        userId: socket.id,
        isMuted
-     });
-   });
-
-   socket.on('user-video-status', (data) => {
-     const { roomId, isVideoOff } = data;
-     console.log(`User ${socket.id} video status: ${isVideoOff}`);
-     // Broadcast video status to all users in the room except sender
-     socket.to(roomId).emit('user-video-status', {
-       userId: socket.id,
-       isVideoOff
      });
    });
 
