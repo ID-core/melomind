@@ -28,8 +28,7 @@ export async function GET(request, { params }) {
         settings: { allowGuestNoteEditing: true, isViewOnlyMode: false },
         isAdmin: false,
         adminId: null
-      }, { status: 404 });
-    } else {
+      }); // 200 OK for default settings
     }
     
     // Check if the current user is the admin

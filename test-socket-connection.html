@@ -1,56 +1,58 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Socket.io Connection Test</title>
     <script src="/socket.io/socket.io.js"></script>
 </head>
+
 <body>
     <h1>Socket.io Connection Test</h1>
     <div id="status">Connecting...</div>
     <div id="logs"></div>
-    
+
     <script>
         const statusDiv = document.getElementById('status');
         const logsDiv = document.getElementById('logs');
-        
+
         function log(message) {
             const p = document.createElement('p');
             p.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
             logsDiv.appendChild(p);
             console.log(message);
         }
-        
+
         // Test Socket.io connection
         const socket = io('http://localhost:3000', {
             transports: ['polling', 'websocket'],
             upgrade: true,
             rememberUpgrade: false
         });
-        
+
         socket.on('connect', () => {
             statusDiv.textContent = 'Connected ✅';
             statusDiv.style.color = 'green';
             log(`Connected with ID: ${socket.id}`);
         });
-        
+
         socket.on('disconnect', (reason) => {
             statusDiv.textContent = 'Disconnected ❌';
             statusDiv.style.color = 'red';
             log(`Disconnected: ${reason}`);
         });
-        
+
         socket.on('connect_error', (error) => {
             statusDiv.textContent = 'Connection Error ❌';
             statusDiv.style.color = 'red';
             log(`Connection error: ${error.message}`);
         });
-        
+
         socket.on('error', (error) => {
             log(`Socket error: ${error}`);
         });
-        
+
         // Test sending a message after connection
         setTimeout(() => {
             if (socket.connected) {
@@ -58,10 +60,11 @@
                 socket.emit('chat message', 'Test message from connection test');
             }
         }, 2000);
-        
+
         socket.on('chat message', (data) => {
             log(`Received message: ${JSON.stringify(data)}`);
         });
     </script>
 </body>
+
 </html>

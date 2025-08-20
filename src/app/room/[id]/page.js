@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 import React, { useState, useRef, useEffect, useCallback } from "react";
@@ -248,15 +249,14 @@ const Page = () => {
         setRoomCode(data.roomCode || "");
         setRoomPassword(data.password || "");
         setRoomType(data.type || "");
-      } else {
-        console.error(
-          "Settings API returned error:",
-          response.status,
-          response.statusText
-        );
-        const errorText = await response.text();
-        console.error("Error response body:", errorText);
-      }
+        } else {
+          // Only log actual errors, not valid response objects
+          const errorText = await response.text();
+          console.error(
+            `Settings API returned error: ${response.status} ${response.statusText}. Body:`,
+            errorText
+          );
+        }
     } catch (error) {
       console.error("Error fetching room settings:", error);
     }
@@ -725,7 +725,7 @@ const Page = () => {
 
               {/* Notes Panel */}
               {isNotesOpen && (
-                <div className="absolute top-16 left-0 w-96 h-[500px] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl dark:bg-gray-900 dark:bg-opacity-90">
+                <div className="absolute top-16 left-0 w-96 min-h-[520px] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl dark:bg-gray-900 dark:bg-opacity-90">
                   {/* Notes Header */}
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex-1">
@@ -841,15 +841,50 @@ const Page = () => {
                         </div>
                       </div>
                       {googleDocLink && (
-                        <a
-                          href={googleDocLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors"
-                          style={{ pointerEvents: "auto" }}
-                        >
-                          Open in Drive
-                        </a>
+                        <div className="flex flex-col items-center w-full max-w-[220px] mx-auto">
+                          <button
+                            className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors w-full"
+                            style={{ pointerEvents: "auto", minWidth: '120px' }}
+                            onClick={async () => {
+                              try {
+                                // Show a loading message
+                                const loadingMsg = document.createElement('div');
+                                loadingMsg.innerText = 'Syncing notes to Drive...';
+                                loadingMsg.style.position = 'fixed';
+                                loadingMsg.style.top = '20px';
+                                loadingMsg.style.left = '50%';
+                                loadingMsg.style.transform = 'translateX(-50%)';
+                                loadingMsg.style.background = '#2563eb';
+                                loadingMsg.style.color = 'white';
+                                loadingMsg.style.padding = '8px 16px';
+                                loadingMsg.style.borderRadius = '8px';
+                                loadingMsg.style.zIndex = '9999';
+                                document.body.appendChild(loadingMsg);
+
+                                const res = await fetch(`/api/keep-notes/${roomId}`);
+                                const data = await res.json();
+
+                                // Wait a short delay to ensure Drive sync
+                                await new Promise(resolve => setTimeout(resolve, 1200));
+
+                                document.body.removeChild(loadingMsg);
+
+                                if (data.googleDocLink) {
+                                  window.open(data.googleDocLink, '_blank');
+                                } else {
+                                  alert('Failed to sync notes to Drive.');
+                                }
+                              } catch (err) {
+                                alert('Failed to sync notes to Drive.');
+                              }
+                            }}
+                          >
+                            Open in Drive
+                          </button>
+                          <div className="mt-1 text-xs text-gray-400 text-center w-full truncate">
+                            <span>Drive may take a moment to update.</span>
+                          </div>
+                        </div>
                       )}
                     </div>
                     <p className="text-xs text-gray-500 mt-2">
