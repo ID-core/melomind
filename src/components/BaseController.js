@@ -7,7 +7,7 @@ const BaseController = ({
   onEndCall = () => {},
   onToggleMute = () => {
      console.log("video icon clicked");
-    router.replace("/webrtc-video");
+    router.replace("/webrtc");
     console.log("Reloaded WebRTC Video");
   },
   onToggleVideo = () => {},
