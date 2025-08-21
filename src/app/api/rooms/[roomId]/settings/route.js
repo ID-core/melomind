@@ -58,14 +58,18 @@ export async function GET(request, { params }) {
     
 
     
+    // Fallback: If adminId is null, use creatorId
+    const effectiveAdminId = room.adminId || room.creatorId || null;
     return NextResponse.json({
       settings: room.settings || { allowGuestNoteEditing: true, isViewOnlyMode: false },
-      isAdmin: isAdmin,
-      adminId: room.adminId,
+      isAdmin: Boolean(userIdString && effectiveAdminId && userIdString === String(effectiveAdminId)),
+      adminId: effectiveAdminId,
       roomCode: room.roomCode,
       password: room.password,
       type: room.type
     });
+      console.log('[Admin Badge Backend Debug] Room:', room);
+      console.log('[Admin Badge Backend Debug] adminId:', room?.adminId, 'creatorId:', room?.creatorId);
   } catch (error) {
     console.error('API Error:', error);
     return NextResponse.json({

@@ -84,6 +84,13 @@ const Page = () => {
   });
   const [isRoomAdmin, setIsRoomAdmin] = useState(false);
   const [roomAdminId, setRoomAdminId] = useState(null);
+    // Fallback: If roomAdminId is null, use first user in roomUsers as admin
+    const effectiveAdminId = roomAdminId || (roomUsers.length > 0 ? roomUsers[0].id : null);
+  useEffect(() => {
+    console.log('[Admin Badge Debug] roomAdminId:', roomAdminId);
+    console.log('[Admin Badge Debug] roomUsers:', roomUsers);
+    console.log('[Admin Badge Debug] currentUser:', currentUser);
+  }, [roomAdminId, roomUsers, currentUser]);
   const [roomCode, setRoomCode] = useState("");
   const [roomPassword, setRoomPassword] = useState("");
   const [roomType, setRoomType] = useState("");
@@ -1163,12 +1170,11 @@ const Page = () => {
                                       You
                                     </span>
                                   )}
-                                  {roomAdminId &&
-                                    String(user.id) === String(roomAdminId) && (
-                                      <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
-                                        👑 Admin
-                                      </span>
-                                    )}
+                                  {effectiveAdminId && String(user.id) === String(effectiveAdminId) ? (
+                                    <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
+                                      👑 Admin
+                                    </span>
+                                  ) : null}
                                 </div>
                               </div>
                             </div>

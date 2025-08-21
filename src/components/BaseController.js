@@ -28,7 +28,6 @@ const BaseController = ({
   //   console.log("Reloaded WebRTC Video");
   // };
 
-  console.log("BaseController rendered"); // Debug: confirm render
 
   return (
     <>
