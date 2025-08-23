@@ -42,7 +42,7 @@ app.prepare().then(() => {
 
     socket.on('join-room', ({ roomId, user }) => {
       console.log(`User ${user.name} joining room ${roomId}`);
-      
+
       // Leave any previous rooms
       socket.rooms.forEach(room => {
         if (room !== socket.id) {
@@ -52,7 +52,7 @@ app.prepare().then(() => {
 
       // Join the new room
       socket.join(roomId);
-      
+
       // Store user info for this socket
       socketUsers.set(socket.id, {
         userId: user.id,
@@ -65,43 +65,43 @@ app.prepare().then(() => {
       if (!rooms.has(roomId)) {
         rooms.set(roomId, new Map());
       }
-      
+
       const roomUsers = rooms.get(roomId);
       roomUsers.set(user.id, user);
 
       // Send updated user list to all users in the room
       const userList = Array.from(roomUsers.values());
       io.to(roomId).emit('room-users', userList);
-      
+
       // Notify others that user joined
       socket.to(roomId).emit('user-joined', user);
-      
+
       console.log(`Room ${roomId} now has ${userList.length} users`);
     });
 
     socket.on('leave-room', ({ roomId, userId }) => {
       console.log(`User ${userId} leaving room ${roomId}`);
-      
+
       socket.leave(roomId);
-      
+
       // Remove user from room
       if (rooms.has(roomId)) {
         const roomUsers = rooms.get(roomId);
         roomUsers.delete(userId);
-        
+
         // Send updated user list
         const userList = Array.from(roomUsers.values());
         io.to(roomId).emit('room-users', userList);
-        
+
         // Notify others that user left
         socket.to(roomId).emit('user-left', userId);
-        
+
         // Clean up empty rooms
         if (roomUsers.size === 0) {
           rooms.delete(roomId);
         }
       }
-      
+
       // Remove from socket users
       socketUsers.delete(socket.id);
     });
@@ -109,7 +109,7 @@ app.prepare().then(() => {
     // Handle admin removing users from room
     socket.on('remove-user-from-room', ({ roomId, userId }) => {
       console.log(`Admin removing user ${userId} from room ${roomId}`);
-      
+
       // Find the socket of the user to be removed (compare as strings)
       const userSocket = Array.from(io.sockets.sockets.values()).find(s => {
         const userData = socketUsers.get(s.id);
@@ -141,26 +141,46 @@ app.prepare().then(() => {
         // Send updated user list
         const userList = Array.from(roomUsers.values());
         io.to(roomId).emit('room-users', userList);
-        
+
         // Notify others that user was removed
         if (removedUser) {
-          socket.to(roomId).emit('user-removed', { 
-            userName: removedUser.name 
+          socket.to(roomId).emit('user-removed', {
+            userName: removedUser.name
           });
         }
-        
+
         console.log(`User ${userId} removed from room ${roomId}`);
       }
     });
 
-    socket.on('chat message', (msg: string) => {
+    interface ChatMessage {
+      text?: string;
+      [key: string]: unknown;
+    }
+
+    socket.on('chat message', (msg: ChatMessage | string) => {
       console.log('New Message:', msg);
-      // Send message with sender info
-      io.emit('chat message', {
-        text: msg,
+      // Get sender name from socketUsers map if available
+      let senderName = 'Unknown';
+      const userData = socketUsers.get(socket.id);
+      if (userData && userData.userName) {
+        senderName = userData.userName;
+      }
+      // Robustly extract text
+      let text = '';
+      if (msg && typeof msg === 'object' && typeof msg.text === 'string') {
+        text = msg.text;
+      } else if (typeof msg === 'string') {
+        text = msg;
+      }
+      const outgoing = {
+        text: text || '',
+        senderName,
         senderId: socket.id,
         timestamp: Date.now()
-      });
+      };
+      console.log('Emitting chat message object:', outgoing);
+      io.emit('chat message', outgoing);
       console.log('Msg Emitted');
     });
 
@@ -187,126 +207,126 @@ app.prepare().then(() => {
 
     // Handle room settings updates
     socket.on('room-settings-updated', ({ roomId, settings }) => {
-     console.log(`Room settings updated for room ${roomId}:`, settings);
-     // Broadcast settings update to all users in the room except sender
-     socket.to(roomId).emit('room-settings-updated', settings);
-   });
+      console.log(`Room settings updated for room ${roomId}:`, settings);
+      // Broadcast settings update to all users in the room except sender
+      socket.to(roomId).emit('room-settings-updated', settings);
+    });
 
-   // Handle WebRTC signaling
-   socket.on('webrtc-offer', (data) => {
-     const { targetUserId, offer } = data;
-     console.log(`WebRTC offer from ${socket.id} to user ${targetUserId}`);
-     console.log('Offer data:', offer);
-     
-     // Find the socket for the target user
-     const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
-       const userData = socketUsers.get(s.id);
-       return userData && String(userData.userId) === String(targetUserId);
-     });
-     
-     if (targetSocket) {
-       console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
-       targetSocket.emit('webrtc-offer', {
-         targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
-         offer
-       });
-     } else {
-       console.error(`No socket found for user ${targetUserId}`);
-       console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
-     }
-   });
+    // Handle WebRTC signaling
+    socket.on('webrtc-offer', (data) => {
+      const { targetUserId, offer } = data;
+      console.log(`WebRTC offer from ${socket.id} to user ${targetUserId}`);
+      console.log('Offer data:', offer);
 
-   socket.on('webrtc-answer', (data) => {
-     const { targetUserId, answer } = data;
-     console.log(`WebRTC answer from ${socket.id} to user ${targetUserId}`);
-     console.log('Answer data:', answer);
-     
-     // Find the socket for the target user
-     const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
-       const userData = socketUsers.get(s.id);
-       return userData && String(userData.userId) === String(targetUserId);
-     });
-     
-     if (targetSocket) {
-       console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
-       targetSocket.emit('webrtc-answer', {
-         targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
-         answer
-       });
-     } else {
-       console.error(`No socket found for user ${targetUserId}`);
-       console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
-     }
-   });
+      // Find the socket for the target user
+      const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
+        const userData = socketUsers.get(s.id);
+        return userData && String(userData.userId) === String(targetUserId);
+      });
 
-   socket.on('webrtc-ice-candidate', (data) => {
-     const { targetUserId, candidate } = data;
-     console.log(`WebRTC ICE candidate from ${socket.id} to user ${targetUserId}`);
-     console.log('ICE candidate data:', candidate);
-     
-     // Find the socket for the target user
-     const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
-       const userData = socketUsers.get(s.id);
-       return userData && String(userData.userId) === String(targetUserId);
-     });
-     
-     if (targetSocket) {
-       console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
-       targetSocket.emit('webrtc-ice-candidate', {
-         targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
-         candidate
-       });
-     } else {
-       console.error(`No socket found for user ${targetUserId}`);
-       console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
-     }
-   });
+      if (targetSocket) {
+        console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
+        targetSocket.emit('webrtc-offer', {
+          targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
+          offer
+        });
+      } else {
+        console.error(`No socket found for user ${targetUserId}`);
+        console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
+      }
+    });
 
-   socket.on('user-mute-status', (data) => {
-     const { roomId, isMuted } = data;
-     console.log(`User ${socket.id} mute status: ${isMuted}`);
-     // Broadcast mute status to all users in the room except sender
-     socket.to(roomId).emit('user-mute-status', {
-       userId: socket.id,
-       isMuted
-     });
-   });
+    socket.on('webrtc-answer', (data) => {
+      const { targetUserId, answer } = data;
+      console.log(`WebRTC answer from ${socket.id} to user ${targetUserId}`);
+      console.log('Answer data:', answer);
 
-   socket.on('user-video-status', (data) => {
-     const { roomId, isVideoOff } = data;
-     console.log(`User ${socket.id} video status: ${isVideoOff}`);
-     // Broadcast video status to all users in the room except sender
-     socket.to(roomId).emit('user-video-status', {
-       userId: socket.id,
-       isVideoOff
-     });
-   });
+      // Find the socket for the target user
+      const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
+        const userData = socketUsers.get(s.id);
+        return userData && String(userData.userId) === String(targetUserId);
+      });
 
-   socket.on('disconnect', () => {
+      if (targetSocket) {
+        console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
+        targetSocket.emit('webrtc-answer', {
+          targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
+          answer
+        });
+      } else {
+        console.error(`No socket found for user ${targetUserId}`);
+        console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
+      }
+    });
+
+    socket.on('webrtc-ice-candidate', (data) => {
+      const { targetUserId, candidate } = data;
+      console.log(`WebRTC ICE candidate from ${socket.id} to user ${targetUserId}`);
+      console.log('ICE candidate data:', candidate);
+
+      // Find the socket for the target user
+      const targetSocket = Array.from(io.sockets.sockets.values()).find(s => {
+        const userData = socketUsers.get(s.id);
+        return userData && String(userData.userId) === String(targetUserId);
+      });
+
+      if (targetSocket) {
+        console.log(`Found target socket ${targetSocket.id} for user ${targetUserId}`);
+        targetSocket.emit('webrtc-ice-candidate', {
+          targetUserId: socketUsers.get(socket.id)?.userId || socket.id,
+          candidate
+        });
+      } else {
+        console.error(`No socket found for user ${targetUserId}`);
+        console.log('Available users:', Array.from(socketUsers.values()).map(u => u.userId));
+      }
+    });
+
+    socket.on('user-mute-status', (data) => {
+      const { roomId, isMuted } = data;
+      console.log(`User ${socket.id} mute status: ${isMuted}`);
+      // Broadcast mute status to all users in the room except sender
+      socket.to(roomId).emit('user-mute-status', {
+        userId: socket.id,
+        isMuted
+      });
+    });
+
+    socket.on('user-video-status', (data) => {
+      const { roomId, isVideoOff } = data;
+      console.log(`User ${socket.id} video status: ${isVideoOff}`);
+      // Broadcast video status to all users in the room except sender
+      socket.to(roomId).emit('user-video-status', {
+        userId: socket.id,
+        isVideoOff
+      });
+    });
+
+    socket.on('disconnect', () => {
       console.log('User Disconnected:', socket.id);
-      
+
       // Handle room cleanup on disconnect
       const userData = socketUsers.get(socket.id);
       if (userData) {
         const { userId, currentRoom } = userData;
-        
+
         if (rooms.has(currentRoom)) {
           const roomUsers = rooms.get(currentRoom);
           roomUsers.delete(userId);
-          
+
           // Send updated user list
           const userList = Array.from(roomUsers.values());
           io.to(currentRoom).emit('room-users', userList);
-          
+
           // Notify others that user left
           socket.to(currentRoom).emit('user-left', userId);
-          
+
           // Clean up empty rooms
           if (roomUsers.size === 0) {
             rooms.delete(currentRoom);
           }
         }
-        
+
         // Remove from socket users
         socketUsers.delete(socket.id);
       }

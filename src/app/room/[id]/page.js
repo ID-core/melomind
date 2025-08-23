@@ -85,12 +85,16 @@ const Page = () => {
   const [isRoomAdmin, setIsRoomAdmin] = useState(false);
   const [roomAdminId, setRoomAdminId] = useState(null);
     // Fallback: If roomAdminId is null, use first user in roomUsers as admin
-    const effectiveAdminId = roomAdminId || (roomUsers.length > 0 ? roomUsers[0].id : null);
+    const effectiveAdminId = roomAdminId !== null && roomAdminId !== undefined
+      ? String(roomAdminId)
+      : (roomUsers.length > 0 ? String(roomUsers[0].id) : null);
+
   useEffect(() => {
-    console.log('[Admin Badge Debug] roomAdminId:', roomAdminId);
-    console.log('[Admin Badge Debug] roomUsers:', roomUsers);
+    console.log('[Admin Badge Debug] roomAdminId:', roomAdminId, typeof roomAdminId);
+    console.log('[Admin Badge Debug] effectiveAdminId:', effectiveAdminId, typeof effectiveAdminId);
+    console.log('[Admin Badge Debug] roomUsers:', roomUsers.map(u => ({ id: u.id, type: typeof u.id, name: u.name })));
     console.log('[Admin Badge Debug] currentUser:', currentUser);
-  }, [roomAdminId, roomUsers, currentUser]);
+  }, [roomAdminId, roomUsers, currentUser, effectiveAdminId]);
   const [roomCode, setRoomCode] = useState("");
   const [roomPassword, setRoomPassword] = useState("");
   const [roomType, setRoomType] = useState("");
@@ -1175,6 +1179,8 @@ const Page = () => {
                                       👑 Admin
                                     </span>
                                   ) : null}
+                                  {/* Debug: Show IDs for troubleshooting */}
+                                  {/* <span className="text-xs text-gray-400">user.id: {String(user.id)} | admin: {String(effectiveAdminId)}</span> */}
                                 </div>
                               </div>
                             </div>
@@ -1244,6 +1250,8 @@ const Page = () => {
                   <ChatApp
                     isVisible={isChatOpen}
                     onUnreadCountChange={setUnreadMessageCount}
+                    currentUser={currentUser}
+                    roomId={roomId}
                   />
                 </div>
               </div>

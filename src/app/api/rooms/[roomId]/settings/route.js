@@ -14,7 +14,50 @@ export async function GET(request, { params }) {
     await client.connect();
     const db = client.db('final');
     const collection = db.collection('rooms');
-    const room = await collection.findOne({ _id: new ObjectId(roomId) });
+    let room = await collection.findOne({ _id: new ObjectId(roomId) });
+
+    // Fix 'null' string or missing adminId/creatorId
+    const isNullOrMissing = (val) => val === undefined || val === null || val === 'null';
+    let updated = false;
+    if (room) {
+      let adminIdString = null;
+      let creatorIdString = null;
+      if (isNullOrMissing(room.adminId)) {
+        if (!isNullOrMissing(room.creatorId)) {
+          adminIdString = String(room.creatorId);
+        } else if (room.participants && room.participants.length > 0) {
+          adminIdString = String(room.participants[0].id || room.participants[0]);
+        } else if (userId) {
+          adminIdString = String(userId);
+        }
+        if (adminIdString && adminIdString !== 'null') {
+          await collection.updateOne(
+            { _id: room._id },
+            { $set: { adminId: adminIdString } }
+          );
+          updated = true;
+          console.log('[AdminId Patch][settings] Set adminId for room', room._id, 'to', adminIdString);
+        }
+      }
+      if (isNullOrMissing(room.creatorId)) {
+        if (room.adminId && room.adminId !== 'null') {
+          creatorIdString = String(room.adminId);
+        } else if (userId) {
+          creatorIdString = String(userId);
+        }
+        if (creatorIdString && creatorIdString !== 'null') {
+          await collection.updateOne(
+            { _id: room._id },
+            { $set: { creatorId: creatorIdString } }
+          );
+          updated = true;
+          console.log('[AdminId Patch][settings] Set creatorId for room', room._id, 'to', creatorIdString);
+        }
+      }
+      if (updated) {
+        room = await collection.findOne({ _id: room._id });
+      }
+    }
     
     console.log('🔍 Room document from database:', {
       roomId: room?._id,
