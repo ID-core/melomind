@@ -10,10 +10,6 @@ import BaseController from "../../../components/BaseController";
 import ChatApp from "../../../components/ChatApp";
 import Mb_buttonfunction from "../../../components/Mb_buttonfunction";
 
-export const metadata = {
-  title: "Melomind | Your Study Space",
-description: "Create, join, and collaborate in real-time study rooms designed for productive learning.",
-};
 
 
 const musicCategories = {
