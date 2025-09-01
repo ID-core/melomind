@@ -26,8 +26,7 @@ export default function TimeOnScreen() {
   };
 
   return (
-    <div className="p-4 text-lg font-bold text-white dark:text-gray-200 font-mono">
-      {" "}
+    <div className="p-4 text-lg font-bold text-white dark:text-gray-200 font-mono [@media(max-width:426px)]:p-1">
       <span className="font-bold">{formatTime(seconds)}</span>
     </div>
   );

@@ -1,9 +1,8 @@
-"use client"
+/* eslint-disable @next/next/no-img-element */
+"use client";
 
 import { useState } from "react";
 import { useUser } from "@clerk/nextjs";
-
-
 
 const meetServiceUrl = "https://meet.jit.si/"; // You can change to Google Meet or other if you have API
 
@@ -12,7 +11,6 @@ export default function Home() {
   const [meetUrl, setMeetUrl] = useState("");
   const [showPopup, setShowPopup] = useState(false);
   const [copied, setCopied] = useState(false);
-
 
   const meetclick = () => {
     const roomName = "myapp-" + Math.random().toString(36).substring(2, 10);
@@ -45,14 +43,16 @@ export default function Home() {
     return (
       <div className="flex flex-col items-center justify-center py-8">
         <button
-          className="bg-gradient-to-r from-blue-500 to-blue-700 text-white text-lg px-6 py-2 rounded-full shadow-lg relative font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-150"
-          onClick={e => e.preventDefault()}
+          className="bg-gradient-to-r from-blue-300 to-blue-500 text-white text-lg px-6 py-2 rounded-full shadow-lg relative font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-150"
+          onClick={(e) => e.preventDefault()}
+          title="For audio/video"
+          aria-label="For audio/video"
           onMouseEnter={() => setShowLoginAlert(true)}
           onMouseLeave={() => setShowLoginAlert(false)}
         >
-          Meet
+          <img src="/meet-icon.svg" alt="meet-icon" className="w-9 h-9" />
           {showLoginAlert && (
-            <div className="absolute left-1/2 top-full mt-2 -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-lg shadow-lg text-base whitespace-nowrap z-20 animate-fade-in">
+            <div className="absolute left-1/2 top-full mt-2 -translate-x-1/2 bg-gray-600 text-white px-3 py-2 rounded-lg text-xs whitespace-nowrap z-20 animate-fade-in">
               Please sign in to create a meeting link.
             </div>
           )}
@@ -64,42 +64,48 @@ export default function Home() {
   return (
     <>
       <button
-        className="bg-gradient-to-r from-blue-500 to-blue-700 text-white text-lg px-6 py-2 rounded-full shadow-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-150"
+        className="border-2 border-black font-bold p-0 sm:-1 md:p-2 lg:p-2 rounded-full invert opacity-80 hover:bg-gray-100/50"
         onClick={meetclick}
+        title="For audio/video"
+        aria-label="For audio/video"
       >
-        Meet
+        <img src="/info-icon.svg" alt="meet-icon" className="w-7 h-7" />
       </button>
       {showPopup && (
         <>
-          {/* Modal Backdrop */}
-          <div className="fixed inset-0 bg-black bg-opacity-40 z-40 animate-fade-in" onClick={handleClose}></div>
-          {/* Modal Content */}
-          <div className="fixed top-1/2 left-1/2 z-50 min-w-[320px] max-w-[90vw] p-8 bg-gray-900 text-white rounded-2xl shadow-2xl flex flex-col items-center justify-center transform -translate-x-1/2 -translate-y-1/2 animate-fade-in">
-            <div className="mb-4 break-all text-lg font-mono text-center">{meetUrl}</div>
-            <div className="flex gap-3 mb-4">
+          <div className="fixed top-[-8%] left-1/2 z-50 min-w-[370px] max-w-[90vw] p-8 bg-black/80 backdrop-blur-2xl border border-white/30 rounded-2xl  flex flex-col items-center justify-center transform -translate-x-1/2 -translate-y-1/2 animate-fade-in">
+            <div className="mb-4 break-all text-lg font-mono text-center text-white drop-shadow-md">
+              {meetUrl}
+            </div>
+
+            <div className="flex gap-3 mb-2">
               <button
                 onClick={handleCopy}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-5 py-2 font-semibold shadow focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-150"
+                className="px-5 py-2 rounded-full font-semibold text-white bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 shadow-lg shadow-blue-500/30 transition-all duration-200"
               >
                 {copied ? "Copied!" : "Copy"}
               </button>
+
               <button
                 onClick={handleJoin}
-                className="bg-green-500 hover:bg-green-600 text-white rounded-full px-5 py-2 font-semibold shadow focus:outline-none focus:ring-2 focus:ring-green-400 transition-all duration-150"
+                className="px-5 py-2 rounded-full font-semibold text-white bg-gradient-to-r from-green-400 to-green-600 hover:from-green-500 hover:to-green-700 shadow-lg shadow-green-500/30 transition-all duration-200"
               >
                 Join
               </button>
+
               <button
                 onClick={handleClose}
-                className="bg-red-500 hover:bg-red-600 text-white rounded-full px-5 py-2 font-semibold shadow focus:outline-none focus:ring-2 focus:ring-red-400 transition-all duration-150"
+                className="px-5 py-2 rounded-full font-semibold text-white bg-gradient-to-r from-red-400 to-red-600 hover:from-red-500 hover:to-red-700 shadow-lg shadow-red-500/30 transition-all duration-200"
               >
                 Close
               </button>
             </div>
+
+            {/* Soft glow underline effect */}
+            <div className="mt-2 w-24 h-1 rounded-full bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400 opacity-70"></div>
           </div>
         </>
       )}
     </>
   );
 }
-

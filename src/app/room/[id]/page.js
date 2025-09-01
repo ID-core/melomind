@@ -8,6 +8,7 @@ import io from "socket.io-client";
 import { useUser } from "@clerk/nextjs";
 import BaseController from "../../../components/BaseController";
 import ChatApp from "../../../components/ChatApp";
+import Mb_buttonfunction from "../../../components/Mb_buttonfunction";
 
 const musicCategories = {
   rain: {
@@ -21,42 +22,50 @@ const musicCategories = {
     name: "White Noise",
     url: "https://youtu.be/yLOM8R6lbzg?si=XZlh9B0jTqtLxCZy",
     embedId: "yLOM8R6lbzg",
-    image: "https://i.makeagif.com/media/6-30-2018/S0ziTG.gif",
+    image:
+      "https://windowscustomization.com/wp-content/uploads/2018/12/Galaxy-4K.gif",
   },
   environment: {
     name: "Environment Voices",
     url: "https://youtu.be/SgEQrUIKJ6Y?si=aAy7ORBo4gMyLNXP",
     embedId: "SgEQrUIKJ6Y",
     image:
-      "https://i.pinimg.com/originals/13/8c/18/138c186cbc0aac770f95ffdcb6b75522.gif",
+      "https://static.vecteezy.com/system/resources/thumbnails/054/836/286/small/tranquil-waters-with-fog-tree-and-rocky-outcrop-in-serene-landscape-photo.jpeg",
   },
   miracle: {
     name: "Miracle",
     url: "https://youtu.be/tqcgVzrnug0?si=MsjOivHAPZZtieOI",
     embedId: "tqcgVzrnug0",
     image:
-      "https://i.pinimg.com/originals/41/fd/ca/41fdcaf2e6d363254ac687603726366b.gif",
+      "https://i.pinimg.com/originals/45/90/67/4590676926a11158e2bb5b087d881f34.gif",
   },
   focused: {
     name: "Focused",
     url: "https://www.youtube.com/live/DtYrxTp_1fA?si=G28lp1UCf031z0EH",
     embedId: "DtYrxTp_1fA",
     image:
-      "https://i.pinimg.com/originals/69/b3/9f/69b39f6dab8b07dc4b1e5039054b9f50.gif",
+      "https://i.pinimg.com/originals/1a/38/7a/1a387ae484a7f06264e89df27ecc175e.gif",
   },
   calm: {
     name: "Calm",
     url: "https://youtu.be/f-i_nJLG2Is?si=SsFrS2Qq-_ketxzp",
     embedId: "f-i_nJLG2Is",
     image:
-      "https://i.pinimg.com/originals/d8/6f/3a/d86f3ab8192f5589eca93cd7725ad8e4.gif",
+      "https://i.pinimg.com/originals/08/e5/97/08e597e1addb5f2aab9ae3ac4820b285.gif",
   },
   healing: {
     name: "Healing",
-    url: "https://youtu.be/yEGv99YVvGs?si=abc123",
-    embedId: "yEGv99YVvGs",
+    url: "https://youtu.be/WPni755-Krg?si=b_qML49hHGiuUnda",
+    embedId: "WPni755-Krg",
     image:
-      "https://i.pinimg.com/originals/c2/44/5d/c2445dd759cf52be7e37d294c62d730e.gif",
+      "https://scitechdaily.com/images/Abstract-Nanocrystal-Lattice-Concept.gif",
+  },
+  august: {
+    name: "August",
+    url: "https://www.youtube.com/live/xDLDiUjrk5g?si=QdNjchMuTSLVvBKc",
+    embedId: "xDLDiUjrk5g",
+    image:
+      "https://lumiere-a.akamaihd.net/v1/images/olaf-hugging-snowgies_eefd1aa9.gif",
   },
 };
 
@@ -67,6 +76,14 @@ const Page = () => {
 
   const [selectedCategory, setSelectedCategory] = useState("rain");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuCloseTimer = useRef(null);
+  const handleMenuMouseLeave = () => {
+    if (menuCloseTimer.current) clearTimeout(menuCloseTimer.current);
+    menuCloseTimer.current = setTimeout(() => setIsMenuOpen(false), 2000);
+  };
+  const handleMenuMouseEnter = () => {
+    if (menuCloseTimer.current) clearTimeout(menuCloseTimer.current);
+  };
   const [volume, setVolume] = useState(50);
   const [player, setPlayer] = useState(null);
   const [socket, setSocket] = useState(null);
@@ -84,26 +101,75 @@ const Page = () => {
   });
   const [isRoomAdmin, setIsRoomAdmin] = useState(false);
   const [roomAdminId, setRoomAdminId] = useState(null);
-    // Fallback: If roomAdminId is null, use first user in roomUsers as admin
-    const effectiveAdminId = roomAdminId !== null && roomAdminId !== undefined
+  // Fallback: If roomAdminId is null, use first user in roomUsers as admin
+  const effectiveAdminId =
+    roomAdminId !== null && roomAdminId !== undefined
       ? String(roomAdminId)
-      : (roomUsers.length > 0 ? String(roomUsers[0].id) : null);
+      : roomUsers.length > 0
+      ? String(roomUsers[0].id)
+      : null;
 
   useEffect(() => {
-    console.log('[Admin Badge Debug] roomAdminId:', roomAdminId, typeof roomAdminId);
-    console.log('[Admin Badge Debug] effectiveAdminId:', effectiveAdminId, typeof effectiveAdminId);
-    console.log('[Admin Badge Debug] roomUsers:', roomUsers.map(u => ({ id: u.id, type: typeof u.id, name: u.name })));
-    console.log('[Admin Badge Debug] currentUser:', currentUser);
+    console.log(
+      "[Admin Badge Debug] roomAdminId:",
+      roomAdminId,
+      typeof roomAdminId
+    );
+    console.log(
+      "[Admin Badge Debug] effectiveAdminId:",
+      effectiveAdminId,
+      typeof effectiveAdminId
+    );
+    console.log(
+      "[Admin Badge Debug] roomUsers:",
+      roomUsers.map((u) => ({ id: u.id, type: typeof u.id, name: u.name }))
+    );
+    console.log("[Admin Badge Debug] currentUser:", currentUser);
   }, [roomAdminId, roomUsers, currentUser, effectiveAdminId]);
   const [roomCode, setRoomCode] = useState("");
   const [roomPassword, setRoomPassword] = useState("");
   const [roomType, setRoomType] = useState("");
   const [isUserListOpen, setIsUserListOpen] = useState(false);
+  const userListCloseTimer = useRef(null);
+  const handleUserListMouseLeave = () => {
+    if (userListCloseTimer.current) clearTimeout(userListCloseTimer.current);
+    userListCloseTimer.current = setTimeout(
+      () => setIsUserListOpen(false),
+      4000
+    );
+  };
+  const handleUserListMouseEnter = () => {
+    if (userListCloseTimer.current) clearTimeout(userListCloseTimer.current);
+  };
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const iframeRef = useRef(null);
+
+  const [darkMode, setDarkMode] = useState(false);
+  useEffect(() => {
+    // Check initial theme state
+    const isDark = document.documentElement.classList.contains("dark");
+    setDarkMode(isDark);
+
+    // Listen for theme changes
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (
+          mutation.type === "attributes" &&
+          mutation.attributeName === "class"
+        ) {
+          const isDark = document.documentElement.classList.contains("dark");
+          setDarkMode(isDark);
+        }
+      });
+    });
+
+    observer.observe(document.documentElement, { attributes: true });
+
+    return () => observer.disconnect();
+  }, []);
 
   // Initialize socket connection and join room
   useEffect(() => {
@@ -260,14 +326,14 @@ const Page = () => {
         setRoomCode(data.roomCode || "");
         setRoomPassword(data.password || "");
         setRoomType(data.type || "");
-        } else {
-          // Only log actual errors, not valid response objects
-          const errorText = await response.text();
-          console.error(
-            `Settings API returned error: ${response.status} ${response.statusText}. Body:`,
-            errorText
-          );
-        }
+      } else {
+        // Only log actual errors, not valid response objects
+        const errorText = await response.text();
+        console.error(
+          `Settings API returned error: ${response.status} ${response.statusText}. Body:`,
+          errorText
+        );
+      }
     } catch (error) {
       console.error("Error fetching room settings:", error);
     }
@@ -316,9 +382,7 @@ const Page = () => {
   useEffect(() => {
     const timeoutId = setTimeout(async () => {
       // Only save if there are changes
-      if (
-        notesContent !== lastSavedNotes
-      ) {
+      if (notesContent !== lastSavedNotes) {
         try {
           setIsSaving(true);
           const response = await fetch(`/api/keep-notes/${roomId}`, {
@@ -516,13 +580,6 @@ const Page = () => {
     }
   };
 
-  // Video call control handlers
-  const handleEndCall = () => {
-    if (confirm("Are you sure you want to leave the room?")) {
-      window.location.href = "/";
-    }
-  };
-
   const handleToggleMute = () => {
     setIsMuted((prev) => !prev);
   };
@@ -658,18 +715,20 @@ const Page = () => {
   if (!isLoaded) {
     // Remove DOM check for videos container here
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <p className="text-white text-lg">Loading room...</p>
+      <>
+        <div className="three-body-wrapper">
+          <div className="three-body">
+            <div className="three-body__dot"></div>
+            <div className="three-body__dot"></div>
+            <div className="three-body__dot"></div>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
     <>
-      {/* ...existing code... */}
       <div className="min-h-screen relative overflow-hidden">
         {/* Full Screen Image + Audio Player */}
         <div className="w-full h-screen relative">
@@ -690,9 +749,19 @@ const Page = () => {
             <iframe
               ref={iframeRef}
               id="youtube-audio"
-              width="0"
-              height="0"
-              style={{ display: "none" }}
+              width="1"
+              height="1"
+              style={{
+                position: "absolute",
+                left: 0,
+                top: 0,
+                width: "1px",
+                height: "1px",
+                opacity: 0,
+                pointerEvents: "none",
+                zIndex: 1,
+                border: "none",
+              }}
               src={`https://www.youtube.com/embed/${
                 musicCategories[selectedCategory].embedId
               }?autoplay=1&mute=0&loop=1&playlist=${
@@ -724,14 +793,50 @@ const Page = () => {
               {/* Video elements will be dynamically added here */}
             </div>
 
+            <Mb_buttonfunction
+              // Notes related props
+              isNotesOpen={isNotesOpen}
+              setIsNotesOpen={setIsNotesOpen}
+              notesContent={notesContent}
+              setNotesContent={setNotesContent}
+              isLoadingNotes={isLoadingNotes}
+              isSaving={isSaving}
+              currentlyEditing={currentlyEditing}
+              canEditNotes={canEditNotes}
+              handleNotesEditingStart={handleNotesEditingStart}
+              handleNotesEditingStop={handleNotesEditingStop}
+              googleDocLink={googleDocLink}
+              roomId={roomId}
+              // Room users related props
+              roomUsers={roomUsers}
+              isUserListOpen={isUserListOpen}
+              setIsUserListOpen={setIsUserListOpen}
+              roomCode={roomCode}
+              roomPassword={roomPassword}
+              currentUser={currentUser}
+              roomAdminId={roomAdminId}
+              effectiveAdminId={effectiveAdminId}
+              handleRemoveUser={handleRemoveUser}
+              getInitials={getInitials}
+              getAvatarColor={getAvatarColor}
+              // Settings related props
+              isRoomAdmin={isRoomAdmin}
+              roomSettings={roomSettings}
+              updateRoomSettings={updateRoomSettings}
+              toggleMenu={toggleMenu}
+              isMenuOpen={isMenuOpen}
+              musicCategories={musicCategories}
+              selectedCategory={selectedCategory}
+              handleCategoryChange={handleCategoryChange}
+              volume={volume}
+              handleVolumeChange={handleVolumeChange}
+              darkMode={darkMode}
+            />
+
             {/* Top Left - Notes Button */}
-            <div className="absolute top-8 left-8 z-20">
-              <button
-                onClick={() => setIsNotesOpen(!isNotesOpen)}
-                className="w-12 h-12 bg-black bg-opacity-80 hover:bg-opacity-90 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-300 border-2 border-white border-opacity-60 shadow-xl"
-                style={{ pointerEvents: "auto" }}
-              >
-                <div className="text-white text-xl">📝</div>
+            <div className="hidden md:block lg:block absolute top-8 left-8 z-20">
+              <button onClick={() => setIsNotesOpen(!isNotesOpen)}>
+                <img src="/icons8-note.png" alt="Notes" className="w-12 h-12" />
               </button>
 
               {/* Notes Panel */}
@@ -843,7 +948,7 @@ const Page = () => {
                   </div>
 
                   {/* Footer with Google Drive link and status */}
-                  <div className="border-t border-gray-600 pt-4">
+                  <div className="border-t border-gray-600 pt-4 ">
                     <div className="flex justify-between items-center">
                       <div className="text-xs text-gray-400">
                         <div className="flex items-center space-x-1">
@@ -854,47 +959,50 @@ const Page = () => {
                       {googleDocLink && (
                         <div className="flex flex-col items-center w-full max-w-[220px] mx-auto">
                           <button
-                            className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors w-full"
-                            style={{ pointerEvents: "auto", minWidth: '120px' }}
+                            className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors"
+                            style={{ pointerEvents: "auto", minWidth: "120px" }}
                             onClick={async () => {
                               try {
                                 // Show a loading message
-                                const loadingMsg = document.createElement('div');
-                                loadingMsg.innerText = 'Syncing notes to Drive...';
-                                loadingMsg.style.position = 'fixed';
-                                loadingMsg.style.top = '20px';
-                                loadingMsg.style.left = '50%';
-                                loadingMsg.style.transform = 'translateX(-50%)';
-                                loadingMsg.style.background = '#2563eb';
-                                loadingMsg.style.color = 'white';
-                                loadingMsg.style.padding = '8px 16px';
-                                loadingMsg.style.borderRadius = '8px';
-                                loadingMsg.style.zIndex = '9999';
+                                const loadingMsg =
+                                  document.createElement("div");
+                                loadingMsg.innerText =
+                                  "Syncing notes to Drive...";
+                                loadingMsg.style.position = "fixed";
+                                loadingMsg.style.top = "20px";
+                                loadingMsg.style.left = "50%";
+                                loadingMsg.style.transform = "translateX(-50%)";
+                                loadingMsg.style.background = "#2563eb";
+                                loadingMsg.style.color = "white";
+                                loadingMsg.style.padding = "8px 16px";
+                                loadingMsg.style.borderRadius = "8px";
+                                loadingMsg.style.zIndex = "9999";
                                 document.body.appendChild(loadingMsg);
 
-                                const res = await fetch(`/api/keep-notes/${roomId}`);
+                                const res = await fetch(
+                                  `/api/keep-notes/${roomId}`
+                                );
                                 const data = await res.json();
 
                                 // Wait a short delay to ensure Drive sync
-                                await new Promise(resolve => setTimeout(resolve, 1200));
+                                await new Promise((resolve) =>
+                                  setTimeout(resolve, 1200)
+                                );
 
                                 document.body.removeChild(loadingMsg);
 
                                 if (data.googleDocLink) {
-                                  window.open(data.googleDocLink, '_blank');
+                                  window.open(data.googleDocLink, "_blank");
                                 } else {
-                                  alert('Failed to sync notes to Drive.');
+                                  alert("Failed to sync notes to Drive.");
                                 }
                               } catch (err) {
-                                alert('Failed to sync notes to Drive.');
+                                alert("Failed to sync notes to Drive.");
                               }
                             }}
                           >
                             Open in Drive
                           </button>
-                          <div className="mt-1 text-xs text-gray-400 text-center w-full truncate">
-                            <span>Drive may take a moment to update.</span>
-                          </div>
                         </div>
                       )}
                     </div>
@@ -908,29 +1016,29 @@ const Page = () => {
             </div>
 
             {/* Bottom Left Menu - Three Dots */}
-            <div className="absolute bottom-8 left-8 z-20">
+            <div className="absolute bottom-8 left-8 z-20 hidden md:block lg:block">
               {/* Three Dots Button */}
-              <button
-                onClick={toggleMenu}
-                className="w-7 h-7 bg-black bg-opacity-80 hover:bg-opacity-90 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-300 border-2 border-white border-opacity-60 shadow-xl"
-                style={{ pointerEvents: "auto" }}
-              >
-                <div className="flex flex-row space-x-1">
-                  <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
-                  <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
-                  <div className="w-1 h-1 bg-white rounded-full shadow-sm"></div>
-                </div>
+              <button onClick={toggleMenu} style={{ pointerEvents: "auto" }}>
+                <img
+                  src="/view-more.png"
+                  alt="view more"
+                  className="w-12 h-12"
+                />
               </button>
 
               {/* Dropdown Menu */}
               {isMenuOpen && (
-                <div className="absolute bottom-20 left-0 w-72 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl">
+                <div
+                  className="absolute bottom-20 left-0 w-72 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl"
+                  onMouseLeave={handleMenuMouseLeave}
+                  onMouseEnter={handleMenuMouseEnter}
+                >
                   {/* Categories Section */}
                   <div className="mb-6">
                     <h3 className="text-white font-semibold mb-4 text-sm">
-                      Category &gt;
+                      Category
                     </h3>
-                    <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-700">
+                    <div className="overflow-x-auto custom-scroll">
                       <div
                         className="flex space-x-2 pb-2"
                         style={{ minWidth: "max-content" }}
@@ -940,7 +1048,7 @@ const Page = () => {
                             <button
                               key={key}
                               onClick={() => handleCategoryChange(key)}
-                              className={`px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 whitespace-nowrap ${
+                              className={`px-4 py-3 mb-2 rounded-xl text-sm font-medium transition-all duration-300 whitespace-nowrap ${
                                 selectedCategory === key
                                   ? "bg-white bg-opacity-80 text-black shadow-md"
                                   : "bg-gray-700 bg-opacity-70 text-white hover:bg-gray-600 hover:bg-opacity-80"
@@ -959,22 +1067,28 @@ const Page = () => {
                     <h3 className="text-white font-semibold mb-2 text-sm">
                       Sound
                     </h3>
-                    <div className="flex items-center space-x-3">
-                      <div className="text-white text-lg">🔊</div>
-                      <div className="flex-1">
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          value={volume}
-                          onChange={handleVolumeChange}
-                          className="w-full h-3 bg-gray-600 bg-opacity-80 rounded-full appearance-none cursor-pointer slider"
-                          style={{
-                            background: `linear-gradient(to right, #fff 0%, #fff ${volume}%, rgba(100,100,100,0.8) ${volume}%, rgba(100,100,100,0.8) 100%)`,
-                            pointerEvents: "auto",
-                          }}
-                        />
-                      </div>
+                    <div className="flex items-center space-x-3 w-full">
+                      {/* Volume Icon */}
+                      <img
+                        src="/volume.png"
+                        alt="Volume"
+                        className="w-6 h-6 object-contain"
+                      />
+
+                      {/* Slider */}
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={volume}
+                        onChange={handleVolumeChange}
+                        className="flex-1 h-2 appearance-none cursor-pointer rounded-full bg-transparent custom-slider align-middle"
+                        style={{
+                          "--progress": `${volume}%`,
+                          "--track-color": darkMode ? "#38bdf8" : "#2563eb",
+                        }}
+                      />
+
                       <span className="text-white text-sm font-bold min-w-[35px] bg-gray-700 bg-opacity-70 px-2 py-1 rounded">
                         {volume}%
                       </span>
@@ -983,7 +1097,7 @@ const Page = () => {
                     {/* Alternative: System Volume Reminder */}
                     <div className="mt-3 flex items-center justify-center">
                       <span className="text-gray-400 text-xs">
-                        💡 Tip: Use your device&apos;s volume controls for
+                        Tip: Use your device&apos;s volume controls for
                         immediate effect
                       </span>
                     </div>
@@ -1006,34 +1120,6 @@ const Page = () => {
                             Login required
                           </span>
                         </div>
-
-                        {/* View Only Mode Toggle */}
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-300 text-sm">
-                            View-only mode
-                          </span>
-                          <button
-                            onClick={() =>
-                              updateRoomSettings({
-                                ...roomSettings,
-                                isViewOnlyMode: !roomSettings.isViewOnlyMode,
-                              })
-                            }
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                              roomSettings.isViewOnlyMode
-                                ? "bg-red-600"
-                                : "bg-gray-600"
-                            }`}
-                          >
-                            <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                roomSettings.isViewOnlyMode
-                                  ? "translate-x-6"
-                                  : "translate-x-1"
-                              }`}
-                            />
-                          </button>
-                        </div>
                       </div>
                     </div>
                   )}
@@ -1042,7 +1128,7 @@ const Page = () => {
             </div>
 
             {/* Bottom Right - User Profiles */}
-            <div className="absolute bottom-8 right-8 z-20">
+            <div className="hidden md:block lg:block absolute bottom-8 right-8 z-20">
               <div className="text-center">
                 {/* User Circles Row - Clickable */}
                 <div
@@ -1099,7 +1185,11 @@ const Page = () => {
 
                 {/* User List Panel */}
                 {isUserListOpen && (
-                  <div className="absolute bottom-16 right-0 w-80 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl">
+                  <div
+                    className="absolute bottom-16 right-0 w-80 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl"
+                    onMouseLeave={handleUserListMouseLeave}
+                    onMouseEnter={handleUserListMouseEnter}
+                  >
                     {/* Header with Room Code */}
                     <div className="flex flex-col p-4 border-b border-gray-600">
                       <div className="flex justify-between items-center mb-2">
@@ -1174,7 +1264,9 @@ const Page = () => {
                                       You
                                     </span>
                                   )}
-                                  {effectiveAdminId && String(user.id) === String(effectiveAdminId) ? (
+                                  {effectiveAdminId &&
+                                  String(user.id) ===
+                                    String(effectiveAdminId) ? (
                                     <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
                                       👑 Admin
                                     </span>
@@ -1239,7 +1331,7 @@ const Page = () => {
             {/* Chat Sidebar */}
             {/* Chat Sidebar with animation */}
             <div
-              className={`fixed top-0 right-0 h-full z-40 bg-white shadow-2xl border-l border-gray-300 transition-transform duration-500 ease-in-out ${
+              className={`fixed top-0 right-0 h-[83%] md:h-[95%] sm:h-[86%] lg:h-full z-40 shadow-2xl transition-transform duration-500 ease-in-out ${
                 isChatOpen ? "translate-x-0" : "translate-x-full"
               }`}
               style={{ width: "19.5vw", minWidth: 260, maxWidth: 400 }}
@@ -1252,6 +1344,7 @@ const Page = () => {
                     onUnreadCountChange={setUnreadMessageCount}
                     currentUser={currentUser}
                     roomId={roomId}
+                    onBack={() => setIsChatOpen(false)}
                   />
                 </div>
               </div>
@@ -1270,31 +1363,13 @@ const Page = () => {
                 style={{ backgroundImage: "url('/your-bg-image-path.jpg')" }}
               />
               {/* ...existing main content (children, overlays, etc.)... */}
-              {/* The rest of your main content goes here, but NOT the BaseController */}
             </div>
 
             {/* Bottom Center - Base Controller (always centered, never slides) */}
             <BaseController
-              onEndCall={handleEndCall}
-              onToggleMute={handleToggleMute}
-              onToggleVideo={handleToggleVideo}
               onToggleChat={handleToggleChat}
-              isMuted={isMuted}
-              isVideoOff={isVideoOff}
-              isChatOpen={isChatOpen}
               unreadMessageCount={unreadMessageCount}
             />
-
-            {/* for chatgpt integration */}
-
-            {/* --- Add this block for your ChatGPT widget --- */}
-            <div
-              className="fixed top-8 right-8 z-50"
-              style={{ pointerEvents: "auto" }}
-            >
-              {/* <ChatGPTWidget /> */}
-            </div>
-            {/* --- End ChatGPT widget block --- */}
           </div>
           ) : (
           <div className="flex items-center justify-center w-full h-full bg-black">

@@ -1,4 +1,5 @@
 import HomePage from '@/components/HomePage.js';
+import "./globals.css";
 
 export default function Home() {
   return (

@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { useState, useEffect } from "react";
 import {
   useUser,
   UserButton,
@@ -11,26 +12,65 @@ import StreakCalendar from "@/components/StreakCalendar";
 
 const Profile = () => {
   const { user, isLoaded } = useUser();
+  const [darkMode, setDarkMode] = useState(false);
+  useEffect(() => {
+    // Check initial theme state
+    const isDark = document.documentElement.classList.contains("dark");
+    setDarkMode(isDark);
+
+    // Listen for theme changes
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (
+          mutation.type === "attributes" &&
+          mutation.attributeName === "class"
+        ) {
+          const isDark = document.documentElement.classList.contains("dark");
+          setDarkMode(isDark);
+        }
+      });
+    });
+
+    observer.observe(document.documentElement, { attributes: true });
+
+    return () => observer.disconnect();
+  }, []); // control dark/light manually
 
   if (!isLoaded) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        Loading...
+      <div className="three-body-wrapper">
+        <div className="three-body">
+          <div className="three-body__dot"></div>
+          <div className="three-body__dot"></div>
+          <div className="three-body__dot"></div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-8 bg-gray-50 dark:bg-gray-900">
+    <div
+      className={`min-h-screen p-8 ${
+        darkMode
+          ? "bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950"
+          : "bg-gradient-to-br from-blue-100/70 via-purple-100/60 to-pink-100/70"
+      }`}
+    >
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-200">
+          <h1
+            className={`text-3xl font-bold  ${
+              darkMode ? "text-gray-200" : "text-gray-900"
+            }`}
+          >
             Profile
           </h1>
 
           <SignedIn>
             <div className="flex items-center space-x-4">
-              <span className="text-gray-800 dark:text-gray-200">
+              <span
+                className={`${darkMode ? "text-gray-200" : "text-gray-900"}`}
+              >
                 Welcome, {user?.firstName || user?.username}!
               </span>
               <UserButton afterSignOutUrl="/" />
@@ -39,7 +79,7 @@ const Profile = () => {
 
           <SignedOut>
             <SignInButton mode="modal">
-              <button className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded transition-colors">
+              <button className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded transition-colors">
                 Sign In
               </button>
             </SignInButton>
@@ -48,29 +88,33 @@ const Profile = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <SignedIn>
-            <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg p-6">
-              <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-gray-200">
-                Your Profile
-              </h2>
+            <div
+              className={`backdrop-blur-lg border shadow-lg rounded-2xl p-6 ${
+                darkMode
+                  ? "bg-gray-800/30 border-gray-700/30 text-gray-200"
+                  : "bg-gray-300/40 border-gray-200 text-gray-800"
+              }`}
+            >
+              <h2 className="text-xl font-semibold mb-4">Your Profile</h2>
               <div className="space-y-2">
-                <p className="text-gray-800 dark:text-gray-200">
+                <p>
                   <strong>Name:</strong> {user?.fullName || "Not provided"}
                 </p>
-                <p className="text-gray-800 dark:text-gray-200">
+                <p>
                   <strong>Email:</strong>{" "}
                   {user?.primaryEmailAddress?.emailAddress}
                 </p>
-                <p className="text-gray-800 dark:text-gray-200">
+                <p>
                   <strong>Username:</strong> {user?.username || "Not set"}
                 </p>
-                <p className="text-gray-800 dark:text-gray-200">
+                <p>
                   <strong>User ID:</strong> {user?.id}
                 </p>
               </div>
             </div>
           </SignedIn>
 
-          <div className="bg-white dark:bg-gray-800 shadow-lg rounded-lg p-6">
+          <div className="  rounded-xl">
             <StreakCalendar />
           </div>
         </div>
@@ -80,11 +124,7 @@ const Profile = () => {
             <h2 className="text-xl mb-4 text-gray-800 dark:text-gray-200">
               Please sign in to access your profile and track your study streak
             </h2>
-            <SignInButton mode="modal">
-              <button className="bg-purple-500 hover:bg-purple-600 text-white px-6 py-3 rounded-lg transition-colors">
-                Sign In Now
-              </button>
-            </SignInButton>
+            <SignInButton mode="modal"></SignInButton>
           </div>
         </SignedOut>
       </div>
