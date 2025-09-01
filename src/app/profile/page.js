@@ -10,6 +10,11 @@ import {
 } from "@clerk/nextjs";
 import StreakCalendar from "@/components/StreakCalendar";
 
+export const metadata = {
+  title: "Melomind | Your Profile",
+  description: "A track of your learning in Melomind",
+};
+
 const Profile = () => {
   const { user, isLoaded } = useUser();
   const [darkMode, setDarkMode] = useState(false);

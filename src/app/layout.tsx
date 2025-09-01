@@ -15,10 +15,11 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Chat App - Real-time Messaging",
-  description: "A real-time chat application built with Next.js and Socket.io",
+export const metadata = {
+  title: "Melomind | Study Together",
+  description: "Real-time collaborative study rooms to learn, share, and grow with peers.",
 };
+
 
 export default function RootLayout({
   children,
