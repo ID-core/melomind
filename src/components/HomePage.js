@@ -354,6 +354,9 @@ export default function HomePage() {
           animation: gradient-shift 4s ease infinite;
         }
       `}</style>
+      <div className="footer absolute w-full text-sm bottom-0 border backdrop-blur-lg bg-black/30 text-white/70 border-black/20 text-right pr-[3%]">
+        Made with ❤️ by ID
+      </div>
     </>
   );
 }

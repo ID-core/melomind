@@ -126,18 +126,6 @@ const Navbar = () => {
               </li>
               <li>
                 <Link
-                  href="/features"
-                  className={`transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-md px-3 py-2 rounded-lg ${
-                    darkMode
-                      ? "hover:text-blue-400 hover:bg-white/10"
-                      : "hover:text-blue-600 hover:bg-black/10"
-                  }`}
-                >
-                  Features
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/profile"
                   className={`transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-lg px-3 py-2 rounded-lg ${
                     darkMode
@@ -216,17 +204,6 @@ const Navbar = () => {
                     onClick={() => setIsOpen(false)}
                   >
                     Home
-                  </Link>
-                  <Link
-                    href="/features"
-                    className={`text-center font-medium transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-md py-1  px-4 rounded-lg ${
-                      darkMode
-                        ? "text-white hover:text-blue-400 hover:bg-white/10"
-                        : "text-black hover:text-blue-600 hover:bg-black/10"
-                    }`}
-                    onClick={() => setIsOpen(false)}
-                  >
-                    Features
                   </Link>
                   <Link
                     href="/profile"
