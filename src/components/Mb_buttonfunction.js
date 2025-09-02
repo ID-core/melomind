@@ -41,29 +41,44 @@ export default function Mb_buttonfunction({
   const [isAnimated, setIsAnimated] = useState(false);
   const timerRef = useRef(null);
 
-  // Auto-collapse after 10 seconds of inactivity
+
+  // Auto-collapse after 4 seconds of inactivity (main menu)
   useEffect(() => {
     if (isOpen) {
-      // Clear existing timer
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-
-      // Start new timer
+      if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
         setIsAnimated(false);
-        setTimeout(() => {
-          setIsOpen(false);
-        }, 500); // Wait for animation to complete
-      }, 100000); // 10 seconds
+        setTimeout(() => setIsOpen(false), 500);
+      }, 4000);
     }
-
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [isOpen]);
+
+  // --- Auto-close for Settings (Category) and User List Panels ---
+  const menuCloseTimer = useRef(null);
+  const userListCloseTimer = useRef(null);
+
+  const handleMenuMouseLeave = () => {
+    if (menuCloseTimer.current) clearTimeout(menuCloseTimer.current);
+    menuCloseTimer.current = setTimeout(() => {
+      if (isMenuOpen) toggleMenu();
+    }, 3000);
+  };
+  const handleMenuMouseEnter = () => {
+    if (menuCloseTimer.current) clearTimeout(menuCloseTimer.current);
+  };
+
+  const handleUserListMouseLeave = () => {
+    if (userListCloseTimer.current) clearTimeout(userListCloseTimer.current);
+    userListCloseTimer.current = setTimeout(() => {
+      if (isUserListOpen) setIsUserListOpen(false);
+    }, 3000);
+  };
+  const handleUserListMouseEnter = () => {
+    if (userListCloseTimer.current) clearTimeout(userListCloseTimer.current);
+  };
 
   const resetTimer = () => {
     if (timerRef.current) {
@@ -332,7 +347,11 @@ export default function Mb_buttonfunction({
 
       {/* Settings Menu Panel - Mobile Version */}
       {isMenuOpen && (
-        <div className="fixed left-4 top-20 w-80 max-h-[70vh] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl z-45 overflow-y-auto">
+        <div
+          className="fixed left-4 top-20 w-80 max-h-[70vh] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl z-45 overflow-y-auto"
+          onPointerLeave={handleMenuMouseLeave}
+          onPointerEnter={handleMenuMouseEnter}
+        >
           {/* Header */}
           <div className="flex justify-between items-center p-4 border-b border-gray-600">
             <h3 className="text-white font-semibold text-lg">Settings</h3>
@@ -428,7 +447,11 @@ export default function Mb_buttonfunction({
 
       {/* User List Panel - Mobile Version */}
       {isUserListOpen && (
-        <div className="fixed left-4 top-20 w-80 max-h-[70vh] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl z-45">
+        <div
+          className="fixed left-4 top-20 w-80 max-h-[70vh] bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl z-45"
+          onPointerLeave={handleUserListMouseLeave}
+          onPointerEnter={handleUserListMouseEnter}
+        >
           {/* Header */}
           <div className="flex flex-col p-4 border-b border-gray-600">
             <div className="flex justify-between items-center mb-2">

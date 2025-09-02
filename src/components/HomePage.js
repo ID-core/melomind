@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import ChatApp from "@/components/ChatApp.js";
+import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar.js";
+
+// Dynamically import ChatApp for faster initial load
+const ChatApp = dynamic(() => import("@/components/ChatApp.js"), { ssr: false });
 
 export default function HomePage() {
   const [showChat, setShowChat] = useState(false);
@@ -42,50 +45,47 @@ export default function HomePage() {
     };
   }, []);
 
-  const handleClickTryit = () => {
+  // Memoized handlers to avoid unnecessary re-renders
+  const handleClickTryit = useCallback(() => {
     setShowModal(true);
-  };
+  }, []);
 
-  const handleJoinRoom = () => {
+  const handleJoinRoom = useCallback(() => {
     setShowModal(false);
+    // Use Link for prefetching if possible, fallback to router.push
     router.push("/CreateRoom/joinRoom");
-  };
+  }, [router]);
 
-  const handleCreateRoom = () => {
+  const handleCreateRoom = useCallback(() => {
     setModalType("create");
-  };
+  }, []);
 
-  const createRoom = () => {
+  const createRoom = useCallback(() => {
     if (roomType === "private" && !roomPassword.trim()) {
       alert("Please enter a password for private room");
       return;
     }
-
     setShowModal(false);
-
-    // Navigate to CreateRoom with parameters
     const params = new URLSearchParams({
       action: "create",
       type: roomType,
     });
-
     if (roomType === "private" && roomPassword) {
       params.append("password", roomPassword);
     }
-
     router.push(`/CreateRoom?${params.toString()}`);
-  };
+  }, [roomType, roomPassword, router]);
 
-  const resetModal = () => {
+  const resetModal = useCallback(() => {
     setModalType("");
     setRoomType("public");
     setRoomPassword("");
-  };
+  }, []);
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setShowModal(false);
     resetModal();
-  };
+  }, [resetModal]);
 
   if (showChat) {
     return <ChatApp onBack={() => setShowChat(false)} />;

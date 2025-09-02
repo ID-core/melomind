@@ -81,7 +81,7 @@ const Page = () => {
   const menuCloseTimer = useRef(null);
   const handleMenuMouseLeave = () => {
     if (menuCloseTimer.current) clearTimeout(menuCloseTimer.current);
-    menuCloseTimer.current = setTimeout(() => setIsMenuOpen(false), 2000);
+    menuCloseTimer.current = setTimeout(() => setIsMenuOpen(false), 3000);
   };
   const handleMenuMouseEnter = () => {
     if (menuCloseTimer.current) clearTimeout(menuCloseTimer.current);
@@ -135,10 +135,7 @@ const Page = () => {
   const userListCloseTimer = useRef(null);
   const handleUserListMouseLeave = () => {
     if (userListCloseTimer.current) clearTimeout(userListCloseTimer.current);
-    userListCloseTimer.current = setTimeout(
-      () => setIsUserListOpen(false),
-      4000
-    );
+    userListCloseTimer.current = setTimeout(() => setIsUserListOpen(false), 3000);
   };
   const handleUserListMouseEnter = () => {
     if (userListCloseTimer.current) clearTimeout(userListCloseTimer.current);
@@ -1032,8 +1029,8 @@ const Page = () => {
               {isMenuOpen && (
                 <div
                   className="absolute bottom-20 left-0 w-72 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl p-6 border border-gray-400 border-opacity-50 shadow-2xl"
-                  onMouseLeave={handleMenuMouseLeave}
-                  onMouseEnter={handleMenuMouseEnter}
+                  onPointerLeave={handleMenuMouseLeave}
+                  onPointerEnter={handleMenuMouseEnter}
                 >
                   {/* Categories Section */}
                   <div className="mb-6">
@@ -1189,8 +1186,8 @@ const Page = () => {
                 {isUserListOpen && (
                   <div
                     className="absolute bottom-16 right-0 w-80 bg-black bg-opacity-90 backdrop-blur-xl rounded-3xl border border-gray-400 border-opacity-50 shadow-2xl"
-                    onMouseLeave={handleUserListMouseLeave}
-                    onMouseEnter={handleUserListMouseEnter}
+                    onPointerLeave={handleUserListMouseLeave}
+                    onPointerEnter={handleUserListMouseEnter}
                   >
                     {/* Header with Room Code */}
                     <div className="flex flex-col p-4 border-b border-gray-600">
