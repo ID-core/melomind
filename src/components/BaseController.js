@@ -29,7 +29,7 @@ const BaseController = ({
 
   return (
     <>
-      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex flex-row items-center justify-center gap-4 border border-white/30 bg-white/10 shadow backdrop-blur-lg rounded-2xl px-6 py-4 w-[85vw] sm:w-auto transition-all duration-200 [@media(max-width:426px)]:flex-col [@media(max-width:426px)]:gap-1 [@media(max-width:426px)]:py-2">
+      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex flex-row items-center justify-center gap-4 border border-white/30 bg-white/10 shadow backdrop-blur-lg rounded-2xl px-5 w-[85vw] sm:w-auto transition-all duration-200 [@media(max-width:426px)]:flex-col [@media(max-width:426px)]:gap-1 [@media(max-width:426px)]:py-2">
         {/* Timer inside same box */}
         <div className="hidden [@media(min-width:426px)]:block text-white text-sm sm:text-base font-medium">
           <Timer />
@@ -38,7 +38,7 @@ const BaseController = ({
           <Timer />
         </div>
 
-        <div className="flex flex-row items-center justify-center gap-4">
+        <div className="flex flex-row items-center justify-center gap-4 h-[50px] sm:h-auto md:h-auto lg:h-auto sm:w-auto">
           {/* End Call Button */}
           <button
             onClick={handleEndCallClick}

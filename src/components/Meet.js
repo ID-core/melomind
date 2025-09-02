@@ -43,14 +43,14 @@ export default function Home() {
     return (
       <div className="flex flex-col items-center justify-center py-8">
         <button
-          className="bg-gradient-to-r from-blue-300 to-blue-500 text-white text-lg px-6 py-2 rounded-full shadow-lg relative font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-150"
+          className="border-2 border-black font-bold p-0 sm:p-2 md:p-1 lg:p-1 rounded-full invert opacity-80 hover:bg-gray-100/50"
           onClick={(e) => e.preventDefault()}
           title="For audio/video"
           aria-label="For audio/video"
           onMouseEnter={() => setShowLoginAlert(true)}
           onMouseLeave={() => setShowLoginAlert(false)}
         >
-          <img src="/meet-icon.svg" alt="meet-icon" className="w-9 h-9" />
+        <img src="/info-icon.svg" alt="meet-icon" className="w-7 sm:w-9 h-7 sm:h-auto" />
           {showLoginAlert && (
             <div className="absolute left-1/2 top-full mt-2 -translate-x-1/2 bg-gray-600 text-white px-3 py-2 rounded-lg text-xs whitespace-nowrap z-20 animate-fade-in">
               Please sign in to create a meeting link.
@@ -64,12 +64,12 @@ export default function Home() {
   return (
     <>
       <button
-        className="border-2 border-black font-bold p-0 sm:-1 md:p-2 lg:p-2 rounded-full invert opacity-80 hover:bg-gray-100/50"
+        className="border-2 border-black font-bold p-0 sm:p-2 md:p-1 lg:p-1 rounded-full invert opacity-80 hover:bg-gray-100/50"
         onClick={meetclick}
         title="For audio/video"
         aria-label="For audio/video"
       >
-        <img src="/info-icon.svg" alt="meet-icon" className="w-7 h-7" />
+        <img src="/info-icon.svg" alt="meet-icon" className="w-7 sm:w-9 h-7 sm:h-auto" />
       </button>
       {showPopup && (
         <>
