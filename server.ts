@@ -184,7 +184,7 @@ app.prepare().then(() => {
         timestamp: Date.now()
       };
       console.log('Emitting chat message object:', outgoing);
-      io.emit('chat message', outgoing);
+      io.to(roomId).emit('chat message', outgoing);
       console.log('Msg Emitted');
     });
 
