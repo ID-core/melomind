@@ -89,7 +89,7 @@ export default function ChatApp({
     e.preventDefault();
     if (inputMessage.trim() !== "" && socket && currentUser && roomId) {
       socket.emit("join-room", { roomId, user: currentUser });
-      socket.emit("chat message", { text: inputMessage });
+      socket.emit("chat message", { text: inputMessage, roomId });
       setInputMessage("");
     }
   };

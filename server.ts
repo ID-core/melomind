@@ -170,10 +170,12 @@ app.prepare().then(() => {
       if (userData && userData.userName) {
         senderName = userData.userName;
       }
-      // Robustly extract text
+      // Robustly extract text and roomId
       let text = '';
-      if (msg && typeof msg === 'object' && typeof msg.text === 'string') {
-        text = msg.text;
+      let roomId = '';
+      if (msg && typeof msg === 'object') {
+        if (typeof msg.text === 'string') text = msg.text;
+        if (typeof msg.roomId === 'string') roomId = msg.roomId;
       } else if (typeof msg === 'string') {
         text = msg;
       }
@@ -183,8 +185,12 @@ app.prepare().then(() => {
         senderId: socket.id,
         timestamp: Date.now()
       };
-      console.log('Emitting chat message object:', outgoing);
-      io.to(roomId).emit('chat message', outgoing);
+      if (roomId) {
+        console.log('Emitting chat message object to room:', roomId, outgoing);
+        io.to(roomId).emit('chat message', outgoing);
+      } else {
+        console.log('No roomId provided, not emitting message');
+      }
       console.log('Msg Emitted');
     });
 
