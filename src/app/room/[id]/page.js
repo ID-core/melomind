@@ -175,7 +175,12 @@ const Page = () => {
     if (!isLoaded) return; // Wait for Clerk to load
 
     console.log("Creating new socket connection");
-    const newSocket = io("http://localhost:3000", {
+    const SOCKET_SERVER_URL =
+      process.env.NEXT_PUBLIC_SOCKET_SERVER_URL ||
+      (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+        ? 'https://melomind-delta.vercel.app/'
+        : 'http://localhost:3000');
+    const newSocket = io(SOCKET_SERVER_URL, {
       transports: ["polling", "websocket"],
       upgrade: true,
       rememberUpgrade: false,

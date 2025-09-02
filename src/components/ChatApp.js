@@ -26,7 +26,12 @@ export default function ChatApp({
 
 
   useEffect(() => {
-    const socketIo = io("http://localhost:3000", {
+    const SOCKET_SERVER_URL =
+      process.env.NEXT_PUBLIC_SOCKET_SERVER_URL ||
+      (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
+        ? 'https://melomind-delta.vercel.app/'
+        : 'http://localhost:3000');
+    const socketIo = io(SOCKET_SERVER_URL, {
       transports: ["polling", "websocket"],
       upgrade: true,
       rememberUpgrade: false,
