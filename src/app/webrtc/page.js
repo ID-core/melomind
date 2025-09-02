@@ -4,10 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import io from 'socket.io-client';
 
 const SIGNAL_SERVER_URL =
-  process.env.NEXT_PUBLIC_SIGNAL_SERVER_URL ||
-  (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-  ? 'https://melomind-delta.vercel.app/' // <-- Deployed Socket.io server URL
-    : 'http://localhost:8181/');
+  process.env.NEXT_PUBLIC_SIGNAL_SERVER_URL || "http://localhost:8181";
 
 export default function WebRTCPage() {
   const localVideoRef = useRef(null);
@@ -43,7 +40,6 @@ export default function WebRTCPage() {
         peerConnection.addIceCandidate(iceCandidate);
       }
     });
-    // ...other listeners as needed...
 
     // cleanup listeners
     return () => {

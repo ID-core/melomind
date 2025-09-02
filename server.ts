@@ -4,7 +4,7 @@ import next from 'next';
 import { Server as SocketIOServer } from 'socket.io';
 
 const dev = process.env.NODE_ENV !== 'production';
-const hostname = 'localhost';
+const hostname = '0.0.0.0';
 const port = parseInt(process.env.PORT || '3000', 10);
 
 // Create the Next.js app
@@ -27,8 +27,12 @@ app.prepare().then(() => {
   // Initialize Socket.io
   const io = new SocketIOServer(httpServer, {
     cors: {
-      origin: "*",
-      methods: ["GET", "POST"]
+  origin: [
+    "http://localhost:3000",         // dev
+    "https://melomind-delta.vercel.app", // your Vercel frontend
+  ],
+  methods: ["GET", "POST"],
+  credentials: true
     }
   });
 
@@ -340,7 +344,8 @@ app.prepare().then(() => {
       process.exit(1);
     })
     .listen(port, () => {
-      console.log(`> Ready on http://${hostname}:${port}`);
-      console.log('> Socket.io server is running');
+      console.log(`> Ready on port ${port}`);
+console.log('> Socket.io server is running');
+
     });
 });
