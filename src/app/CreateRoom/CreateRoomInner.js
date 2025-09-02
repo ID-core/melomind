@@ -5,10 +5,11 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 
 export default function CreateRoomInner() {
+  // Always set initial state to false to avoid hydration mismatch
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
-    // Check initial theme state
+    // Only runs on client
     const isDark = document.documentElement.classList.contains("dark");
     setDarkMode(isDark);
 
@@ -30,16 +31,21 @@ export default function CreateRoomInner() {
     return () => observer.disconnect();
   }, []);
 
+
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user: clerkUser, isLoaded } = useUser();
   const [roomData, setRoomData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  // If loading=1 in query, show loader immediately
+  const [loading, setLoading] = useState(() => searchParams.get("loading") === "1");
   const [error, setError] = useState("");
 
   const action = searchParams.get("action");
   const roomType = searchParams.get("type");
   const password = searchParams.get("password");
+
+  // Helper: are we waiting for user or params?
+  const waitingForParams = (action === "create" && (!roomType || (typeof isLoaded !== "undefined" && !isLoaded)));
 
   const [formData, setFormData] = useState({
     roomCode: "",
@@ -53,6 +59,13 @@ export default function CreateRoomInner() {
   useEffect(() => {
     if (action === "create" && isLoaded) {
       createRoom();
+    }
+    // Remove loading param from url after mount for cleaner url
+    if (searchParams.get("loading") === "1") {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("loading");
+      const newUrl = `${window.location.pathname}?${params.toString()}`.replace(/\?$/, "");
+      window.history.replaceState({}, '', newUrl);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [action, roomType, password, isLoaded]);
@@ -169,7 +182,8 @@ export default function CreateRoomInner() {
   const textMain = darkMode ? "text-white" : "text-gray-900";
   const textSub = darkMode ? "text-gray-300" : "text-gray-700";
 
-  if (loading) {
+  // Only show loader if creating and waiting for params/user or loading
+  if ((action === "create" && (loading || waitingForParams))) {
     return (
       <div
         className={`min-h-screen flex items-center justify-center ${bgGradient}`}
@@ -182,6 +196,12 @@ export default function CreateRoomInner() {
         </div>
       </div>
     );
+  }
+
+  // Only show error/home if not in the middle of a valid create/join action
+  if (action === "create" && (loading || waitingForParams)) {
+    // Loader already handled above, but guard for safety
+    return null;
   }
 
   return (

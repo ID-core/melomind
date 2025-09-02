@@ -8,18 +8,21 @@ import Navbar from "@/components/Navbar.js";
 // Dynamically import ChatApp for faster initial load
 const ChatApp = dynamic(() => import("@/components/ChatApp.js"), { ssr: false });
 
+
 export default function HomePage() {
   const [showChat, setShowChat] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState(""); // 'join' or 'create'
   const [roomType, setRoomType] = useState("public"); // 'public' or 'private'
   const [roomPassword, setRoomPassword] = useState("");
+  // Remove loading state, loader will be handled in CreateRoomInner
   const router = useRouter();
 
+  // Always set initial state to false to avoid hydration mismatch
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
-    // Check initial theme state
+    // Only runs on client
     const isDark = document.documentElement.classList.contains("dark");
     setDarkMode(isDark);
 
@@ -86,6 +89,9 @@ export default function HomePage() {
     setShowModal(false);
     resetModal();
   }, [resetModal]);
+
+
+
 
   if (showChat) {
     return <ChatApp onBack={() => setShowChat(false)} />;

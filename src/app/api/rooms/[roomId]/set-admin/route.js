@@ -14,7 +14,7 @@ export async function POST(request, { params }) {
     const uri = process.env.MONGODB_URI;
     client = new MongoClient(uri);
     await client.connect();
-    const db = client.db('final');
+  const db = client.db();
     const collection = db.collection('rooms');
     
     // Update the room to set the admin

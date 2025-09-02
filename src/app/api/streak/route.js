@@ -43,7 +43,7 @@ export async function GET(request) {
     
     client = new MongoClient(uri);
     await client.connect();
-    const db = client.db('final');
+  const db = client.db();
     const streakCollection = db.collection('streaks');
     
     // Find or create streak data for user
@@ -122,7 +122,7 @@ export async function POST(request) {
     
     client = new MongoClient(uri);
     await client.connect();
-    const db = client.db('final');
+  const db = client.db();
     const streakCollection = db.collection('streaks');
     
     // Find existing streak data

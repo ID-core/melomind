@@ -72,7 +72,7 @@ export async function POST(request) {
 
     client = new MongoClient(uri);
     await client.connect();
-    const db = client.db("final");
+  const db = client.db();
     const collection = db.collection("rooms");
 
     // Generate room code

@@ -12,7 +12,7 @@ export async function GET(request, { params }) {
     const uri = process.env.MONGODB_URI;
     client = new MongoClient(uri);
     await client.connect();
-    const db = client.db('final');
+  const db = client.db();
     const collection = db.collection('rooms');
     let room = await collection.findOne({ _id: new ObjectId(roomId) });
 

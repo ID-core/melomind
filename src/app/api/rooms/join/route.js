@@ -50,7 +50,7 @@ export async function POST(request) {
     
     client = new MongoClient(uri);
     await client.connect();
-    const db = client.db('final'); // Changed from 'chatapp' to 'final' to match your MongoDB URI
+  const db = client.db(); // Use database from URI
     const collection = db.collection('rooms');
     
     // Find room by code
