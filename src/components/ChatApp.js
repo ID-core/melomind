@@ -23,12 +23,11 @@ export default function ChatApp({
     if (isVisible) setOpen(true);
   }, [isVisible]);
 
-
-
   useEffect(() => {
-    const SOCKET_SERVER_URL = process.env.NEXT_PUBLIC_SOCKET_SERVER_URL || "http://localhost:3000";
+    const SOCKET_SERVER_URL =
+      process.env.NEXT_PUBLIC_SOCKET_SERVER_URL || "http://localhost:3000";
     const socketIo = io(SOCKET_SERVER_URL, {
-      transports: [ "websocket"],
+      transports: ["websocket"],
       upgrade: true,
       rememberUpgrade: false,
     });
@@ -96,20 +95,18 @@ export default function ChatApp({
   };
 
   const handleClose = () => {
-    console.log('Close button clicked!'); // Debug log
+    console.log("Close button clicked!"); // Debug log
     setOpen(false); // Hide the chat UI
     if (onBack) {
-      console.log('Calling onBack()'); // Debug log
+      console.log("Calling onBack()"); // Debug log
       onBack(); // Call the parent's callback to close the chat
     } else {
-      console.warn('onBack prop is not provided or is undefined');
+      console.warn("onBack prop is not provided or is undefined");
     }
   };
 
   return (
-    <div
-      className="flex bg-white/40 flex-col border border-gray-200 shadow-lg rounded-lg min-w-[260px] w-full max-w-[400px] h-[98%] md:h-[85%] sm:h-[92%] lg:h-full "
-    >
+    <div className="flex bg-white/40 flex-col border border-gray-200 shadow-lg rounded-lg min-w-[260px] w-full max-w-[400px] h-[98%] md:h-[85%] sm:h-[92%] lg:h-full ">
       {/* Header */}
       <div className="grid grid-cols-3 items-center px-4 py-2 border-b border-gray-200 bg-white">
         <span className="font-bold text-sm text-gray-700 justify-self-start md:text-sm sm:text-md lg:text-lg ">
@@ -127,19 +124,16 @@ export default function ChatApp({
         </span>
         <div className="justify-self-end">
           <button
-          onClick={handleClose}
-          className="text-gray-600 border-2 border-gray-600 w-8 h-8 flex items-center justify-center hover:bg-gray-200 hover:rounded-full"
-        >
-          X
-        </button>
+            onClick={handleClose}
+            className="text-gray-600 border-2 border-gray-600 w-8 h-8 flex items-center justify-center hover:bg-gray-200 hover:rounded-full"
+          >
+            X
+          </button>
         </div>
       </div>
 
       {/* Messages */}
-      <div
-        className="flex-1 overflow-y-auto px-2 py-3 space-y-2 bg-gray-300/10"
-        // style={{ maxHeight: "calc(90vh - 110px)" }}
-      >
+      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-2 bg-gray-300/10">
         {messages.length === 0 && (
           <div className="text-center text-white italic mt-10 text-xs">
             No messages yet. Start the conversation!
@@ -171,7 +165,7 @@ export default function ChatApp({
       </div>
 
       {/* Input */}
-  <form onSubmit={handleSubmit} className="w-full px-2 pt-1 mb-4">
+      <form onSubmit={handleSubmit} className="w-full px-2 pt-1 mb-4">
         <div className="flex gap-2 items-center bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-sm">
           <input
             type="text"

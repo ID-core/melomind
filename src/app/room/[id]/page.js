@@ -733,6 +733,7 @@ const Page = () => {
 
   return (
     <>
+
       <div className="min-h-screen relative overflow-hidden">
         {/* Full Screen Image + Audio Player */}
         <div className="w-full h-screen relative">
@@ -1387,6 +1388,7 @@ const Page = () => {
           </div>
         </div>
       </div>
+      
     </>
   );
 };
