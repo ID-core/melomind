@@ -2,15 +2,14 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import io from "socket.io-client";
 import { useUser } from "@clerk/nextjs";
 import BaseController from "../../../components/BaseController";
 import ChatApp from "../../../components/ChatApp";
 import Mb_buttonfunction from "../../../components/Mb_buttonfunction";
-
-
+import { ToastContainer, toast } from "react-toastify";
 
 const musicCategories = {
   rain: {
@@ -72,6 +71,7 @@ const musicCategories = {
 };
 
 const Page = () => {
+  const router = useRouter();
   const params = useParams();
   const roomId = params.id;
   const { user: clerkUser, isLoaded } = useUser(); // Clerk authentication
@@ -94,7 +94,11 @@ const Page = () => {
   const [isNotesOpen, setIsNotesOpen] = useState(false);
   const [googleDocLink, setGoogleDocLink] = useState(null);
   const [notesContent, setNotesContent] = useState("");
+  const [confirmationTimer, setConfirmationTimer] = useState(null);
+
+  const [showDialog, setShowDialog] = useState(false);
   const [isLoadingNotes, setIsLoadingNotes] = useState(false);
+  const [showConfirmationFor, setShowConfirmationFor] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [currentlyEditing, setCurrentlyEditing] = useState(new Set());
   const [roomSettings, setRoomSettings] = useState({
@@ -135,7 +139,10 @@ const Page = () => {
   const userListCloseTimer = useRef(null);
   const handleUserListMouseLeave = () => {
     if (userListCloseTimer.current) clearTimeout(userListCloseTimer.current);
-    userListCloseTimer.current = setTimeout(() => setIsUserListOpen(false), 3000);
+    userListCloseTimer.current = setTimeout(
+      () => setIsUserListOpen(false),
+      3000
+    );
   };
   const handleUserListMouseEnter = () => {
     if (userListCloseTimer.current) clearTimeout(userListCloseTimer.current);
@@ -177,9 +184,9 @@ const Page = () => {
     console.log("Creating new socket connection");
     const SOCKET_SERVER_URL =
       process.env.NEXT_PUBLIC_SOCKET_SERVER_URL ||
-      (typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-        ? 'https://melomind-delta.vercel.app/'
-        : 'http://localhost:3000');
+      (typeof window !== "undefined" && window.location.hostname !== "localhost"
+        ? "https://melomind-delta.vercel.app/"
+        : "http://localhost:3000");
     const newSocket = io(SOCKET_SERVER_URL, {
       transports: ["polling", "websocket"],
       upgrade: true,
@@ -354,14 +361,11 @@ const Page = () => {
           // Only set notes if file exists and not deleted
           if (data && !data.deleted) {
             setNotesContent(data.content || "");
-            setGoogleDocLink(data.googleDocLink);
           } else {
             setNotesContent(""); // File deleted, show empty notes
-            setGoogleDocLink(null);
           }
         } else {
           setNotesContent(""); // File deleted or not found
-          setGoogleDocLink(null);
         }
       } catch (error) {
         setNotesContent(""); // File deleted or not found
@@ -462,11 +466,20 @@ const Page = () => {
           console.log(
             "[removed-from-room] Room ID match, showing alert and redirecting."
           );
-          // Show a clear message and redirect (delay redirect to ensure alert is seen)
+          toast.info("You have been removed from the room by the admin.", {
+            position: "top-right",
+            autoClose: 2000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: "light",
+            transition: "Bounce",
+          });
           setTimeout(() => {
-            alert("You have been removed by the admin.");
-            window.location.href = "/";
-          }, 500);
+            router.push("/");
+          }, 2000);
         } else {
           console.log(
             "[removed-from-room] Room ID does not match, not redirecting."
@@ -487,7 +500,7 @@ const Page = () => {
         socket.off("user-removed");
       };
     }
-  }, [socket, roomId]);
+  }, [socket, roomId, router]);
 
   // Function to fetch notes content
   const fetchNotesContent = useCallback(async () => {
@@ -598,16 +611,48 @@ const Page = () => {
     console.log(isChatOpen ? "Chat Closed" : "Chat Opened");
   };
 
+  const confirmRemoveUser = (userId) => {
+    setShowDialog(false);
+
+    if (socket) {
+      socket.emit("remove-user-from-room", { roomId, userId });
+    }
+    if (confirmationTimer) {
+      clearTimeout(confirmationTimer);
+      setConfirmationTimer(null);
+    }
+    setShowConfirmationFor(null);
+  };
+
+  const cancelRemoveUser = () => {
+    // Clear the timer since user clicked Cancel
+    if (confirmationTimer) {
+      clearTimeout(confirmationTimer);
+      setConfirmationTimer(null);
+    }
+    setShowConfirmationFor(null);
+  };
+
   // User management handlers
   const handleRemoveUser = (userId, userName) => {
     if (!isRoomAdmin) return;
+    setShowConfirmationFor(userId);
 
-    if (confirm(`Are you sure you want to remove ${userName} from the room?`)) {
-      // Emit remove user event via socket
-      if (socket) {
-        socket.emit("remove-user-from-room", { roomId, userId });
-      }
+    // Clear any existing timer
+    if (confirmationTimer) {
+      clearTimeout(confirmationTimer);
     }
+
+    // Set new timer for auto-hide after 1.5 seconds
+    const timer = setTimeout(() => {
+      setShowConfirmationFor(null);
+      setConfirmationTimer(null);
+    }, 1700);
+
+    setConfirmationTimer(timer);
+
+    // Toggle the confirmation dialog for this specific user
+    setShowConfirmationFor(showConfirmationFor === userId ? null : userId);
   };
 
   const getAvatarColor = (userId) => {
@@ -733,7 +778,19 @@ const Page = () => {
 
   return (
     <>
-
+      <ToastContainer
+        position="top-right"
+        autoClose={2000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+        transition="Bounce"
+      />
       <div className="min-h-screen relative overflow-hidden">
         {/* Full Screen Image + Audio Player */}
         <div className="w-full h-screen relative">
@@ -872,17 +929,39 @@ const Page = () => {
 
                   {/* Notes Editor Container */}
                   <div className="flex flex-col h-80">
-                    {/* Currently Editing Indicator */}
-                    {currentlyEditing.size > 0 && (
-                      <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
-                        <p className="text-blue-200 text-xs dark:text-blue-300">
-                          Currently editing:{" "}
-                          {Array.from(currentlyEditing)
+                    {/* Editing Lock/Info Banner (show only one) */}
+                    {currentlyEditing && currentlyEditing.size > 0
+                      ? (() => {
+                          // Filter for unique userIds
+                          const uniqueEditors = Array.from(
+                            currentlyEditing
+                          ).filter(
+                            (user, idx, arr) =>
+                              arr.findIndex((u) => u.userId === user.userId) ===
+                              idx
+                          );
+                          const editorNames = uniqueEditors
                             .map((user) => user.userName)
-                            .join(", ")}
-                        </p>
-                      </div>
-                    )}
+                            .join(", ");
+                          return Array.from(currentlyEditing).some(
+                            (user) => user.userId === currentUser?.id
+                          ) ? (
+                            <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
+                              <p className="text-blue-200 text-xs dark:text-blue-300">
+                                Currently editing: {editorNames}
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="mb-2 p-2 bg-red-600 bg-opacity-90 rounded-lg flex-shrink-0 animate-pulse text-center">
+                              <span className="text-white text-xs font-semibold">
+                                This page is already being edited by{" "}
+                                {editorNames}. To avoid conflict, come back
+                                later.
+                              </span>
+                            </div>
+                          );
+                        })()
+                      : null}
 
                     {/* Access Control Message */}
                     {currentUser?.isGuest && (
@@ -932,12 +1011,84 @@ const Page = () => {
                         <textarea
                           value={notesContent}
                           onChange={(e) => setNotesContent(e.target.value)}
-                          onFocus={handleNotesEditingStart}
-                          onBlur={handleNotesEditingStop}
-                          disabled={!canEditNotes()}
+                          onFocus={(e) => {
+                            // Only allow editing if this user is the only editor or no one is editing
+                            if (
+                              currentlyEditing &&
+                              currentlyEditing.size > 0 &&
+                              !Array.from(currentlyEditing).some(
+                                (user) => user.userId === currentUser?.id
+                              )
+                            ) {
+                              // Do not allow focus
+                              e.target.blur();
+                              return;
+                            }
+
+                            // CRITICAL FIX: Update local state immediately AND emit socket event
+                            if (socket && currentUser && roomId) {
+                              // First, update local state for immediate UI update
+                              setCurrentlyEditing((prev) => {
+                                const newSet = new Set(prev);
+                                newSet.add({
+                                  userId: currentUser.id,
+                                  userName: currentUser.name,
+                                });
+                                return newSet;
+                              });
+
+                              // Then emit socket event for other users
+                              socket.emit("user-editing-notes", {
+                                roomId,
+                                userId: currentUser.id,
+                                userName: currentUser.name,
+                                isEditing: true,
+                              });
+                            }
+                            if (typeof handleNotesEditingStart === "function")
+                              handleNotesEditingStart(e);
+                          }}
+                          onBlur={(e) => {
+                            if (socket && currentUser && roomId) {
+                              // First, update local state for immediate UI update
+                              setCurrentlyEditing((prev) => {
+                                const newSet = new Set(prev);
+                                // Remove user from editing set
+                                newSet.forEach((user) => {
+                                  if (user.userId === currentUser.id) {
+                                    newSet.delete(user);
+                                  }
+                                });
+                                return newSet;
+                              });
+
+                              // Then emit socket event for other users
+                              socket.emit("user-editing-notes", {
+                                roomId,
+                                userId: currentUser.id,
+                                userName: currentUser.name,
+                                isEditing: false,
+                              });
+                            }
+                            if (typeof handleNotesEditingStop === "function")
+                              handleNotesEditingStop(e);
+                          }}
+                          disabled={
+                            !canEditNotes() ||
+                            (currentlyEditing &&
+                              currentlyEditing.size > 0 &&
+                              !Array.from(currentlyEditing).some(
+                                (user) => user.userId === currentUser?.id
+                              ))
+                          }
                           placeholder="Start typing your collaborative notes here"
                           className={`w-full h-full bg-gray-800 bg-opacity-50 text-white p-4 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 resize-none font-mono leading-relaxed ${
-                            !canEditNotes()
+                            !canEditNotes() ||
+                            (currentlyEditing &&
+                              currentlyEditing.size > 0 &&
+                              !Array.from(currentlyEditing).some(
+                                (user) => user.userId === currentUser?.id
+                              ))
                               ? "cursor-not-allowed opacity-60"
                               : ""
                           } dark:bg-gray-700 dark:bg-opacity-50`}
@@ -964,7 +1115,7 @@ const Page = () => {
                       {googleDocLink && (
                         <div className="flex flex-col items-center w-full max-w-[220px] mx-auto">
                           <button
-                            className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-full transition-colors"
+                            className="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded transition-colors"
                             style={{ pointerEvents: "auto", minWidth: "120px" }}
                             onClick={async () => {
                               try {
@@ -977,7 +1128,7 @@ const Page = () => {
                                 loadingMsg.style.top = "20px";
                                 loadingMsg.style.left = "50%";
                                 loadingMsg.style.transform = "translateX(-50%)";
-                                loadingMsg.style.background = "#2563eb";
+                                loadingMsg.style.background = "##43A047";
                                 loadingMsg.style.color = "white";
                                 loadingMsg.style.padding = "8px 16px";
                                 loadingMsg.style.borderRadius = "8px";
@@ -991,7 +1142,7 @@ const Page = () => {
 
                                 // Wait a short delay to ensure Drive sync
                                 await new Promise((resolve) =>
-                                  setTimeout(resolve, 1200)
+                                  setTimeout(resolve, 800)
                                 );
 
                                 document.body.removeChild(loadingMsg);
@@ -999,10 +1150,35 @@ const Page = () => {
                                 if (data.googleDocLink) {
                                   window.open(data.googleDocLink, "_blank");
                                 } else {
-                                  alert("Failed to sync notes to Drive.");
+                                  // alert("Failed to sync notes to Drive.");
+                                  toast.error(
+                                    "Failed to sync notes to Drive.",
+                                    {
+                                      position: "top-right",
+                                      autoClose: 2000,
+                                      hideProgressBar: false,
+                                      closeOnClick: true,
+                                      pauseOnHover: true,
+                                      draggable: true,
+                                      progress: undefined,
+                                      theme: "light",
+                                      transition: "Bounce",
+                                    }
+                                  );
                                 }
                               } catch (err) {
-                                alert("Failed to sync notes to Drive.");
+                                // alert("Failed to sync notes to Drive.");
+                                toast.error("Failed to sync notes to Drive.", {
+                                  position: "top-right",
+                                  autoClose: 2000,
+                                  hideProgressBar: false,
+                                  closeOnClick: true,
+                                  pauseOnHover: true,
+                                  draggable: true,
+                                  progress: undefined,
+                                  theme: "light",
+                                  transition: "Bounce",
+                                });
                               }
                             }}
                           >
@@ -1235,95 +1411,142 @@ const Page = () => {
                     <div className="p-4">
                       <div
                         className="space-y-3 overflow-y-auto"
-                        style={{ maxHeight: "27vh" }}
-                      >
+                        style={{ maxHeight: "27vh" }}>
                         {roomUsers.map((user) => (
-                          <div
-                            key={user.id}
-                            className="flex items-center justify-between p-3 bg-gray-800 bg-opacity-50 rounded-lg hover:bg-opacity-70 transition-all duration-200"
-                          >
-                            {/* Avatar and Name */}
-                            <div className="flex items-center space-x-3">
-                              <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 ${
-                                  Array.from(currentlyEditing).some(
-                                    (editor) => editor.userId === user.id
-                                  )
-                                    ? "border-blue-400 ring-2 ring-blue-400 ring-opacity-50"
-                                    : "border-white/60"
-                                } ${
-                                  user.isGuest
-                                    ? "bg-gray-600"
-                                    : getAvatarColor(user.id)
-                                }`}
-                              >
-                                {user.isGuest ? "👤" : getInitials(user.name)}
-                              </div>
-                              <div>
-                                <p className="text-white font-medium text-sm">
-                                  {user.name}
-                                </p>
-                                <div className="flex items-center space-x-2 mt-1">
-                                  {user.id === currentUser?.id && (
-                                    <span className="text-green-300 text-xs bg-green-600 bg-opacity-30 px-2 py-1 rounded-full">
-                                      You
-                                    </span>
-                                  )}
-                                  {effectiveAdminId &&
-                                  String(user.id) ===
-                                    String(effectiveAdminId) ? (
-                                    <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
-                                      👑 Admin
-                                    </span>
-                                  ) : null}
-                                  {/* Debug: Show IDs for troubleshooting */}
-                                  {/* <span className="text-xs text-gray-400">user.id: {String(user.id)} | admin: {String(effectiveAdminId)}</span> */}
+                          <div key={user.id} className="relative">
+                            <div className="flex items-center justify-between p-3 bg-gray-800 bg-opacity-50 rounded-lg hover:bg-opacity-70 transition-all duration-200">
+                              {/* Avatar and Name */}
+                              <div className="flex items-center space-x-3">
+                                <div
+                                  className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 ${
+                                    Array.from(currentlyEditing).some(
+                                      (editor) => editor.userId === user.id
+                                    )
+                                      ? "border-blue-400 ring-2 ring-blue-400 ring-opacity-50"
+                                      : "border-white/60"
+                                  } ${
+                                    user.isGuest
+                                      ? "bg-gray-600"
+                                      : getAvatarColor(user.id)
+                                  }`}
+                                >
+                                  {user.isGuest ? "👤" : getInitials(user.name)}
+                                </div>
+                                <div>
+                                  <p className="text-white font-medium text-sm">
+                                    {user.name}
+                                  </p>
+                                  <div className="flex items-center space-x-2 mt-1">
+                                    {user.id === currentUser?.id && (
+                                      <span className="text-green-300 text-xs bg-green-600 bg-opacity-30 px-2 py-1 rounded-full">
+                                        You
+                                      </span>
+                                    )}
+                                    {effectiveAdminId &&
+                                    String(user.id) ===
+                                      String(effectiveAdminId) ? (
+                                      <span className="text-yellow-300 text-xs bg-yellow-600 bg-opacity-50 px-2 py-1 rounded-full font-bold border border-yellow-400">
+                                        👑 Admin
+                                      </span>
+                                    ) : null}
+                                  </div>
                                 </div>
                               </div>
+
+                              {/* Remove Button: Always show, but only clickable for true admin (not self) */}
+                              <button
+                                onClick={() => {
+                                  if (
+                                    String(currentUser?.id) ===
+                                      String(roomAdminId) &&
+                                    user.id !== currentUser?.id
+                                  ) {
+                                    handleRemoveUser(user.id, user.name);
+                                  }
+                                }}
+                                disabled={
+                                  !(
+                                    String(currentUser?.id) ===
+                                      String(roomAdminId) &&
+                                    user.id !== currentUser?.id
+                                  )
+                                }
+                                className={`p-2 rounded-full transition-colors ${
+                                  String(currentUser?.id) ===
+                                    String(roomAdminId) &&
+                                  user.id !== currentUser?.id
+                                    ? "text-red-400 hover:text-red-300 hover:bg-red-500 hover:bg-opacity-20 cursor-pointer"
+                                    : "text-gray-600 cursor-not-allowed opacity-50"
+                                }`}
+                                title={
+                                  String(currentUser?.id) !==
+                                  String(roomAdminId)
+                                    ? "Only admins can remove users"
+                                    : user.id === currentUser?.id
+                                    ? "You cannot remove yourself"
+                                    : "Remove user from room"
+                                }
+                              >
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="currentColor"
+                                >
+                                  <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                                </svg>
+                              </button>
                             </div>
 
-                            {/* Remove Button: Always show, but only clickable for true admin (not self) */}
-                            <button
-                              onClick={() => {
-                                if (
-                                  String(currentUser?.id) ===
-                                    String(roomAdminId) &&
-                                  user.id !== currentUser?.id
-                                ) {
-                                  handleRemoveUser(user.id, user.name);
-                                }
-                              }}
-                              disabled={
-                                !(
-                                  String(currentUser?.id) ===
-                                    String(roomAdminId) &&
-                                  user.id !== currentUser?.id
-                                )
-                              }
-                              className={`p-2 rounded-full transition-colors ${
-                                String(currentUser?.id) ===
-                                  String(roomAdminId) &&
-                                user.id !== currentUser?.id
-                                  ? "text-red-400 hover:text-red-300 hover:bg-red-500 hover:bg-opacity-20 cursor-pointer"
-                                  : "text-gray-600 cursor-not-allowed opacity-50"
-                              }`}
-                              title={
-                                String(currentUser?.id) !== String(roomAdminId)
-                                  ? "Only admins can remove users"
-                                  : user.id === currentUser?.id
-                                  ? "You cannot remove yourself"
-                                  : "Remove user from room"
-                              }
-                            >
-                              <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="currentColor"
-                              >
-                                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
-                              </svg>
-                            </button>
+                            {/* Confirmation Box - Positioned below the user item */}
+                            {showConfirmationFor === user.id && (
+                              <div className="absolute top-full left-0 right-0 mt-2 z-10 ">
+                                <div className="px-1 pt-2 pb-1 bg-red-500 bg-opacity-90 border border-red-400 rounded-lg shadow-lg backdrop-blur-sm">
+                                  <div className="flex items-start space-x-3">
+                                    {/* White checkmark icon */}
+                                    <div className="flex-shrink-0 w-6 h-6 bg-white rounded-full flex items-center justify-center mt-0.5">
+                                      <svg
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="3"
+                                        className="text-red-700"
+                                      >
+                                        <polyline points="20,6 9,17 4,12"></polyline>
+                                      </svg>
+                                    </div>
+
+                                    <div className="flex-1">
+                                      <p className="text-white text-xs font-base mb-3">
+                                        Are you sure you want to remove{" "}
+                                        <span className="font-semibold">
+                                          {user.name}
+                                        </span>{" "}
+                                        from the room?
+                                      </p>
+                                      <div className="flex mx-auto justify-center gap-2">
+                                        <button
+                                          onClick={() =>
+                                            confirmRemoveUser(user.id)
+                                          }
+                                          className="px-3 py-1 bg-red-600 hover:bg-red-800 text-white text-xs rounded-md font-medium transition-colors duration-200"
+                                        >
+                                          Remove
+                                        </button>
+                                        <button
+                                          onClick={cancelRemoveUser}
+                                          className="px-3 py-1 bg-gray-600 hover:bg-gray-700 text-white text-xs rounded-md font-medium transition-colors duration-200"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -1388,7 +1611,6 @@ const Page = () => {
           </div>
         </div>
       </div>
-      
     </>
   );
 };

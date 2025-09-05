@@ -125,6 +125,8 @@
   scrollbar-color: rgba(100, 100, 100, 0.6) transparent;
 }
 
+/* Webkit browsers (Chrome, Safari, Edge) scrollbar styling is handled above with ::-webkit-scrollbar selectors */
+
 
 
 
@@ -215,3 +217,23 @@
   background: transparent;
 }
 
+
+
+
+
+
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
