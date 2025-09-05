@@ -164,7 +164,9 @@ export default function Mb_buttonfunction({
 
   // confirmRemoveUser function
   const confirmRemoveUser = (userId) => {
-    if (socket) {
+    setShowDialog(false);
+
+     if (socket) {
       socket.emit("remove-user-from-room", { roomId, userId });
     }
     if (confirmationTimer) {
@@ -233,6 +235,7 @@ export default function Mb_buttonfunction({
         isEditing,
         roomId,
       });
+      
 
       setLocalCurrentlyEditing((prev) => {
         const newMap = new Map(prev);
@@ -925,7 +928,7 @@ export default function Mb_buttonfunction({
               </div>
 
               {/* Confirmation Dialog - Fixed positioning outside the loop */}
-              {showConfirmationFor && (
+              {showConfirmationFor === user.id && (
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                   <div className="bg-red-600 bg-opacity-95 border border-red-400 rounded-xl shadow-2xl backdrop-blur-sm p-6 max-w-sm mx-4">
                     <div className="flex items-start space-x-4">
@@ -967,7 +970,7 @@ export default function Mb_buttonfunction({
                                 clearTimeout(confirmationTimer);
                                 setConfirmationTimer(null);
                               }
-                              confirmRemoveUser(showConfirmationFor);
+                              confirmRemoveUser(user.id);
                             }}
                             className="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-sm rounded-lg font-medium transition-colors duration-200"
                           >
