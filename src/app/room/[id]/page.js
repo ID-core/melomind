@@ -898,7 +898,11 @@ const Page = () => {
             {/* Top Left - Notes Button */}
             <div className="hidden md:block lg:block absolute top-8 left-8 z-20">
               <button onClick={() => setIsNotesOpen(!isNotesOpen)}>
-                <img src="/icons8-note.png" alt="Notes" className="w-12 h-12" />
+                <img
+                  src="/icons8-note.png"
+                  alt="Notes"
+                  className="w-12 h-12 cursor-pointer"
+                />
               </button>
 
               {/* Notes Panel */}
@@ -907,7 +911,7 @@ const Page = () => {
                   {/* Notes Header */}
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex-1">
-                      <h3 className="text-xl font-bold text-white mb-2 dark:text-gray-200">
+                      <h3 className="text-xl cursor-text font-bold text-white mb-2 dark:text-gray-200">
                         {" "}
                         Collaborative Notes
                       </h3>
@@ -921,7 +925,7 @@ const Page = () => {
                     </div>
                     <button
                       onClick={() => setIsNotesOpen(false)}
-                      className="text-gray-400 hover:text-white transition-colors ml-4 flex-shrink-0 dark:text-gray-300 dark:hover:text-gray-100"
+                      className="text-gray-400 cursor-pointer hover:text-white transition-colors ml-4 flex-shrink-0 dark:text-gray-300 dark:hover:text-gray-100"
                     >
                       ✕
                     </button>
@@ -947,13 +951,13 @@ const Page = () => {
                             (user) => user.userId === currentUser?.id
                           ) ? (
                             <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
-                              <p className="text-blue-200 text-xs dark:text-blue-300">
+                              <p className="text-blue-200 cursor-text text-xs dark:text-blue-300">
                                 Currently editing: {editorNames}
                               </p>
                             </div>
                           ) : (
                             <div className="mb-2 p-2 bg-red-600 bg-opacity-90 rounded-lg flex-shrink-0 animate-pulse text-center">
-                              <span className="text-white text-xs font-semibold">
+                              <span className="text-white cursor-text text-xs font-semibold">
                                 This page is already being edited by{" "}
                                 {editorNames}. To avoid conflict, come back
                                 later.
@@ -970,16 +974,16 @@ const Page = () => {
                         style={{ maxWidth: 340 }}
                       >
                         <div className="text-center">
-                          <p className="text-blue-200 text-sm font-medium mb-1 dark:text-blue-300">
+                          <p className="text-blue-200 cursor-text text-sm font-medium mb-1 dark:text-blue-300">
                             🔒 Want to edit notes? Please login first!
                           </p>
-                          <p className="text-blue-300 text-xs mb-2 dark:text-blue-400">
+                          <p className="text-blue-300 cursor-text text-xs mb-2 dark:text-blue-400">
                             Guest users can view notes but need to sign in to
                             make edits
                           </p>
                           <button
                             onClick={() => (window.location.href = "/")}
-                            className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200 dark:bg-blue-700 dark:hover:bg-blue-600"
+                            className="px-3 py-1 cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200 dark:bg-blue-700 dark:hover:bg-blue-600"
                           >
                             Go to Login
                           </button>
@@ -1002,7 +1006,7 @@ const Page = () => {
                         <div className="flex items-center justify-center h-full">
                           <div className="text-center">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-2"></div>
-                            <p className="text-gray-400 text-sm dark:text-gray-500">
+                            <p className="text-gray-400 cursor-text text-sm dark:text-gray-500">
                               Loading notes...
                             </p>
                           </div>
@@ -1108,14 +1112,16 @@ const Page = () => {
                     <div className="flex justify-between items-center">
                       <div className="text-xs text-gray-400">
                         <div className="flex items-center space-x-1">
-                          <span>📄</span>
-                          <span>Auto-synced to Google Drive</span>
+                          <span className="cursor-text">📄</span>
+                          <span className="cursor-text">
+                            Auto-synced to Google Drive
+                          </span>
                         </div>
                       </div>
                       {googleDocLink && (
                         <div className="flex flex-col items-center w-full max-w-[220px] mx-auto">
                           <button
-                            className="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded transition-colors"
+                            className="text-xs bg-green-600 cursor-pointer hover:bg-green-700 text-white px-3 py-1 rounded transition-colors"
                             style={{ pointerEvents: "auto", minWidth: "120px" }}
                             onClick={async () => {
                               try {
@@ -1182,12 +1188,12 @@ const Page = () => {
                               }
                             }}
                           >
-                            Open in Drive
+                            <span>Open in Drive</span>
                           </button>
                         </div>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 mt-2">
+                    <p className="text-xs text-gray-500 mt-2 cursor-text">
                       - Changes are automatically saved and synced with all room
                       members
                     </p>
@@ -1203,7 +1209,7 @@ const Page = () => {
                 <img
                   src="/view-more.png"
                   alt="view more"
-                  className="w-12 h-12"
+                  className="w-12 h-12 cursor-pointer"
                 />
               </button>
 
@@ -1216,7 +1222,7 @@ const Page = () => {
                 >
                   {/* Categories Section */}
                   <div className="mb-6">
-                    <h3 className="text-white font-semibold mb-4 text-sm">
+                    <h3 className="text-white font-semibold mb-4 text-sm cursor-text">
                       Category
                     </h3>
                     <div className="overflow-x-auto custom-scroll">
@@ -1229,7 +1235,7 @@ const Page = () => {
                             <button
                               key={key}
                               onClick={() => handleCategoryChange(key)}
-                              className={`px-4 py-3 mb-2 rounded-xl text-sm font-medium transition-all duration-300 whitespace-nowrap ${
+                              className={`px-4 py-3 mb-2 rounded-xl text-sm font-medium transition-all cursor-pointer duration-300 whitespace-nowrap ${
                                 selectedCategory === key
                                   ? "bg-white bg-opacity-80 text-black shadow-md"
                                   : "bg-gray-700 bg-opacity-70 text-white hover:bg-gray-600 hover:bg-opacity-80"
@@ -1374,12 +1380,12 @@ const Page = () => {
                     {/* Header with Room Code */}
                     <div className="flex flex-col p-4 border-b border-gray-600">
                       <div className="flex justify-between items-center mb-2">
-                        <h3 className="text-white font-semibold text-lg">
+                        <h3 className="text-white font-semibold text-lg cursor-text">
                           Room Members
                         </h3>
                         <button
                           onClick={() => setIsUserListOpen(false)}
-                          className="text-gray-400 hover:text-white transition-colors"
+                          className="text-gray-400 cursor-pointer hover:text-white transition-colors"
                         >
                           ✕
                         </button>
@@ -1411,7 +1417,8 @@ const Page = () => {
                     <div className="p-4">
                       <div
                         className="space-y-3 overflow-y-auto"
-                        style={{ maxHeight: "27vh" }}>
+                        style={{ maxHeight: "27vh" }}
+                      >
                         {roomUsers.map((user) => (
                           <div key={user.id} className="relative">
                             <div className="flex items-center justify-between p-3 bg-gray-800 bg-opacity-50 rounded-lg hover:bg-opacity-70 transition-all duration-200">
@@ -1519,7 +1526,7 @@ const Page = () => {
                                     </div>
 
                                     <div className="flex-1">
-                                      <p className="text-white text-xs font-base mb-3">
+                                      <p className="text-white text-xs cursor-text font-base mb-3">
                                         Are you sure you want to remove{" "}
                                         <span className="font-semibold">
                                           {user.name}
@@ -1531,13 +1538,13 @@ const Page = () => {
                                           onClick={() =>
                                             confirmRemoveUser(user.id)
                                           }
-                                          className="px-3 py-1 bg-red-600 hover:bg-red-800 text-white text-xs rounded-md font-medium transition-colors duration-200"
+                                          className="px-3 cursor-pointer py-1 bg-red-600 hover:bg-red-800 text-white text-xs rounded-md font-medium transition-colors duration-200"
                                         >
                                           Remove
                                         </button>
                                         <button
                                           onClick={cancelRemoveUser}
-                                          className="px-3 py-1 bg-gray-600 hover:bg-gray-700 text-white text-xs rounded-md font-medium transition-colors duration-200"
+                                          className="px-3 cursor-pointer py-1 bg-gray-600 hover:bg-gray-700 text-white text-xs rounded-md font-medium transition-colors duration-200"
                                         >
                                           Cancel
                                         </button>

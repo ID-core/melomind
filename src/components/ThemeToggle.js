@@ -2,17 +2,18 @@
 import { useEffect, useState } from "react";
 import "./ThemeToggle.css";
 
-
 export default function ThemeToggle() {
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
     // Check system preference first
-    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const systemPrefersDark = window.matchMedia(
+      "(prefers-color-scheme: dark)"
+    ).matches;
     const saved = localStorage.getItem("theme");
-    
+
     const shouldUseDark = saved === "dark" || (!saved && systemPrefersDark);
-    
+
     if (shouldUseDark) {
       document.documentElement.classList.add("dark");
       setDarkMode(true);
@@ -35,7 +36,7 @@ export default function ThemeToggle() {
   };
 
   return (
-    <label className="theme-switch">
+    <label className="theme-switch cursor-pointer">
       <input
         type="checkbox"
         checked={darkMode}

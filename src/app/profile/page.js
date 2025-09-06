@@ -68,7 +68,7 @@ const Profile = () => {
           </h1>
 
           <SignedIn>
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center cursor-text space-x-4">
               <span
                 className={`${darkMode ? "text-gray-200" : "text-gray-900"}`}
               >
@@ -80,7 +80,7 @@ const Profile = () => {
 
           <SignedOut>
             <SignInButton mode="modal">
-              <button className="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded transition-colors">
+              <button className="bg-purple-500 cursor-pointer hover:bg-purple-600 text-white px-4 py-2 rounded transition-colors">
                 Sign In
               </button>
             </SignInButton>
@@ -94,8 +94,7 @@ const Profile = () => {
                 darkMode
                   ? "bg-gray-800/30 border-gray-700/30 text-gray-200"
                   : "bg-gray-300/40 border-gray-200 text-gray-800"
-              }`}
-            >
+              }`}>
               <h2 className="text-xl font-semibold mb-4">Your Profile</h2>
               <div className="space-y-2">
                 <p>
@@ -115,14 +114,14 @@ const Profile = () => {
             </div>
           </SignedIn>
 
-          <div className="  rounded-xl">
+          <div className="rounded-xl">
             <StreakCalendar />
           </div>
         </div>
 
         <SignedOut>
           <div className="text-center py-12">
-            <h2 className="text-xl mb-4 text-gray-800 dark:text-gray-200">
+            <h2 className="text-xl mb-4 text-gray-800 dark:text-gray-200 pointer-events-none">
               Please sign in to access your profile and track your study streak
             </h2>
             <SignInButton mode="modal"></SignInButton>

@@ -43,7 +43,7 @@ export default function Home() {
     return (
       <div className="flex flex-col items-center justify-center py-8">
         <button
-          className="border-2 border-black font-bold p-0 sm:p-2 md:p-1 lg:p-1 rounded-full invert opacity-80 hover:bg-gray-100/50"
+          className="border-2 border-black font-bold p-0 sm:p-2 md:p-1 lg:p-1 rounded-full invert cursor-pointer opacity-80 hover:bg-gray-100/50"
           onClick={(e) => e.preventDefault()}
           title="For audio/video"
           aria-label="For audio/video"
@@ -64,7 +64,7 @@ export default function Home() {
   return (
     <>
       <button
-        className="border-2 border-black font-bold p-0 sm:p-2 md:p-1 lg:p-1 rounded-full invert opacity-80 hover:bg-gray-100/50"
+        className="border-2 border-black cursor-pointer font-bold p-0 sm:p-2 md:p-1 lg:p-1 rounded-full invert opacity-80 hover:bg-gray-100/50"
         onClick={meetclick}
         title="For audio/video"
         aria-label="For audio/video"
@@ -81,21 +81,21 @@ export default function Home() {
             <div className="flex gap-3 mb-2">
               <button
                 onClick={handleCopy}
-                className="px-5 py-2 rounded-full font-semibold text-white bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 shadow-lg shadow-blue-500/30 transition-all duration-200"
+                className="px-5 py-2 rounded-full cursor-pointer font-semibold text-white bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 shadow-lg shadow-blue-500/30 transition-all duration-200"
               >
                 {copied ? "Copied!" : "Copy"}
               </button>
 
               <button
                 onClick={handleJoin}
-                className="px-5 py-2 rounded-full font-semibold text-white bg-gradient-to-r from-green-400 to-green-600 hover:from-green-500 hover:to-green-700 shadow-lg shadow-green-500/30 transition-all duration-200"
+                className="px-5 py-2 rounded-full cursor-pointer font-semibold text-white bg-gradient-to-r from-green-400 to-green-600 hover:from-green-500 hover:to-green-700 shadow-lg shadow-green-500/30 transition-all duration-200"
               >
                 Join
               </button>
 
               <button
                 onClick={handleClose}
-                className="px-5 py-2 rounded-full font-semibold text-white bg-gradient-to-r from-red-400 to-red-600 hover:from-red-500 hover:to-red-700 shadow-lg shadow-red-500/30 transition-all duration-200"
+                className="px-5 py-2 rounded-full cursor-pointer font-semibold text-white bg-gradient-to-r from-red-400 to-red-600 hover:from-red-500 hover:to-red-700 shadow-lg shadow-red-500/30 transition-all duration-200"
               >
                 Close
               </button>

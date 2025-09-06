@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState, useRef, useEffect, useCallback } from "react";
 import { ToastContainer, toast } from "react-toastify";
+import io from "socket.io-client";
 
 export default function Mb_buttonfunction({
   // Props passed from parent component
@@ -14,7 +15,7 @@ export default function Mb_buttonfunction({
   handleNotesEditingStart,
   handleNotesEditingStop,
   roomId,
-  socket,
+  socket: propSocket,
   roomUsers,
   isUserListOpen,
   setIsUserListOpen,
@@ -43,6 +44,11 @@ export default function Mb_buttonfunction({
   setRoomPassword,
   setRoomType,
 }) {
+  // Local socket fallback if propSocket is not provided
+  const [fallbackSocket, setFallbackSocket] = useState(null);
+  // Use either propSocket or fallbackSocket
+  const socket = propSocket || fallbackSocket;
+
   // Function to fetch room settings
   const fetchRoomSettings = useCallback(async () => {
     try {
@@ -119,7 +125,7 @@ export default function Mb_buttonfunction({
     if (menuCloseTimer.current) clearTimeout(menuCloseTimer.current);
     menuCloseTimer.current = setTimeout(() => {
       if (isMenuOpen) toggleMenu();
-    }, 3000);
+    }, 5000);
   };
   const handleMenuMouseEnter = () => {
     if (menuCloseTimer.current) clearTimeout(menuCloseTimer.current);
@@ -162,19 +168,47 @@ export default function Mb_buttonfunction({
     resetTimer();
   };
 
-  // confirmRemoveUser function
+  // Fixed confirmRemoveUser function
   const confirmRemoveUser = (userId) => {
-    setShowDialog(false);
+    console.log(
+      "[Mb_buttonfunction] Confirming removal for user:",
+      userId,
+      "from room:",
+      roomId,
+      "Socket connected:",
+      !!socket
+    );
 
-     if (socket) {
+    if (socket && socket.connected) {
+      console.log("[Mb_buttonfunction] Emitting remove-user-from-room:", {
+        roomId,
+        userId,
+      });
       socket.emit("remove-user-from-room", { roomId, userId });
+      console.log("[Mb_buttonfunction] Emitted remove-user-from-room", {
+        roomId,
+        userId,
+      });
+
+      // Optimistically update local state
+      setLocalRoomUsers((prevUsers) =>
+        prevUsers.filter((user) => user.id !== userId)
+      );
+    } else {
+      console.warn(
+        "[Mb_buttonfunction] Socket not available or not connected, cannot remove user"
+      );
+      alert("Connection error. Please try again.");
     }
+
+    // Clean up confirmation state
     if (confirmationTimer) {
       clearTimeout(confirmationTimer);
       setConfirmationTimer(null);
     }
     setShowConfirmationFor(null);
   };
+
   // cancelRemoveUser function
   const cancelRemoveUser = () => {
     console.log("cancelRemoveUser called");
@@ -235,7 +269,6 @@ export default function Mb_buttonfunction({
         isEditing,
         roomId,
       });
-      
 
       setLocalCurrentlyEditing((prev) => {
         const newMap = new Map(prev);
@@ -256,6 +289,7 @@ export default function Mb_buttonfunction({
 
     socket.on("user-editing-notes", handleEditingNotes);
 
+    // Redirect to homescreen if removed from room
     const handleRemovedFromRoom = ({ roomId: removedRoomId, reason }) => {
       if (String(removedRoomId) === String(roomId)) {
         setTimeout(() => {
@@ -332,6 +366,131 @@ export default function Mb_buttonfunction({
     canEditNotes,
   ]);
 
+  useEffect(() => {
+    if (!propSocket && !fallbackSocket) {
+      const SOCKET_SERVER_URL =
+        process.env.NEXT_PUBLIC_SOCKET_SERVER_URL ||
+        (typeof window !== "undefined" &&
+        window.location.hostname !== "localhost"
+          ? "https://melomind-delta.vercel.app/"
+          : "http://localhost:3000");
+      const newSocket = io(SOCKET_SERVER_URL, {
+        transports: ["polling", "websocket"],
+        upgrade: true,
+        rememberUpgrade: false,
+      });
+      setFallbackSocket(newSocket);
+      return () => {
+        newSocket.disconnect();
+      };
+    }
+  }, [propSocket, fallbackSocket]);
+
+  // Local user list state for mobile
+  const [localRoomUsers, setLocalRoomUsers] = useState(roomUsers || []);
+
+  // Listen for room-users and removed-from-room events
+  useEffect(() => {
+    if (!socket) return;
+
+    // Update local user list when room-users event is received
+    const handleRoomUsers = (users) => {
+      console.log("[Mb_buttonfunction] Received room-users:", users);
+      setLocalRoomUsers(users);
+    };
+    socket.on("room-users", handleRoomUsers);
+
+    // Redirect to homescreen if removed from room
+    const handleRemovedFromRoom = ({ roomId: removedRoomId, reason }) => {
+      console.log(
+        "[Mb_buttonfunction] Received removed-from-room:",
+        removedRoomId,
+        reason
+      );
+      if (String(removedRoomId) === String(roomId)) {
+        setTimeout(() => {
+          alert(
+            "You have been removed from the room by the admin." +
+              (reason ? ` Reason: ${reason}` : "")
+          );
+          window.location.href = "/";
+        }, 1000);
+      }
+    };
+    socket.on("removed-from-room", handleRemovedFromRoom);
+
+    return () => {
+      socket.off("room-users", handleRoomUsers);
+      socket.off("removed-from-room", handleRemovedFromRoom);
+    };
+  }, [socket, roomId]);
+
+  // Socket connection monitoring
+  useEffect(() => {
+    if (socket) {
+      const handleConnect = () => {
+        console.log("[Mb_buttonfunction] Socket connected");
+      };
+
+      const handleDisconnect = () => {
+        console.log("[Mb_buttonfunction] Socket disconnected");
+      };
+
+      socket.on("connect", handleConnect);
+      socket.on("disconnect", handleDisconnect);
+
+      return () => {
+        socket.off("connect", handleConnect);
+        socket.off("disconnect", handleDisconnect);
+      };
+    }
+  }, [socket]);
+
+  useEffect(() => {
+    if (
+      !propSocket &&
+      fallbackSocket &&
+      fallbackSocket.connected &&
+      roomId &&
+      currentUser
+    ) {
+      fallbackSocket.emit("join-room", { roomId, user: currentUser });
+      console.log(
+        "[Mb_buttonfunction] Fallback socket joined room:",
+        roomId,
+        currentUser
+      );
+    }
+  }, [propSocket, fallbackSocket, roomId, currentUser]);
+
+  useEffect(() => {
+    if (fallbackSocket) {
+      const handleConnect = () => {
+        if (roomId && currentUser) {
+          fallbackSocket.emit("join-room", { roomId, user: currentUser });
+          console.log(
+            "[Mb_buttonfunction] Fallback socket joined room on connect:",
+            roomId,
+            currentUser
+          );
+        }
+      };
+      fallbackSocket.on("connect", handleConnect);
+      // Immediately join if already connected
+      if (fallbackSocket.connected && roomId && currentUser) {
+        fallbackSocket.emit("join-room", { roomId, user: currentUser });
+        console.log(
+          "[Mb_buttonfunction] Fallback socket joined room immediately:",
+          roomId,
+          currentUser
+        );
+      }
+      return () => {
+        fallbackSocket.off("connect", handleConnect);
+      };
+    }
+  }, [fallbackSocket, roomId, currentUser]);
+
   return (
     <>
       <ToastContainer
@@ -352,7 +511,7 @@ export default function Mb_buttonfunction({
         <div className="relative">
           {/* Main OK Button */}
           <button
-            className={`absolute px-5 py-3 bg-gray-800/60 text-white font-semibold left-[5vw] top-[18vh] rounded-full shadow-xl hover:shadow-2xl active:scale-95 transition-all duration-300 z-10 border border-white/20 backdrop-blur-sm `}
+            className={`absolute px-5 py-3 cursor-pointer bg-gray-800/60 text-white font-semibold left-[5vw] top-[18vh] rounded-full shadow-xl hover:shadow-2xl active:scale-95 transition-all duration-300 z-10 border border-white/20 backdrop-blur-sm `}
             onClick={handleMainButtonClick}
             onMouseEnter={resetTimer}
           >
@@ -364,7 +523,7 @@ export default function Mb_buttonfunction({
             <>
               {/* Notes Button (B1) */}
               <button
-                className={`absolute px-6 py-3 bg-transparent backdrop-blur-md border border-rose-200/50 text-rose-600 font-medium rounded-full shadow-lg hover:shadow-xl hover:bg-rose-50/80 hover:border-rose-300/50 hover:-translate-y-0.5 active:scale-95 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                className={`absolute px-6 py-3 bg-transparent cursor-pointer backdrop-blur-md border border-rose-200/50 text-rose-600 font-medium rounded-full shadow-lg hover:shadow-xl hover:bg-rose-50/80 hover:border-rose-300/50 hover:-translate-y-0.5 active:scale-95 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
                   isAnimated
                     ? "left-[12vw] top-[8vh]  opacity-100 translate-y-0 scale-100"
                     : "left-[5vw] top-[18vh] opacity-0 -translate-y-1 scale-95"
@@ -379,7 +538,7 @@ export default function Mb_buttonfunction({
 
               {/* View More Button (B2) */}
               <button
-                className={`absolute px-6 py-3 bg-transparent backdrop-blur-md border border-blue-200/50 text-blue-600 font-medium rounded-full shadow-lg hover:shadow-xl hover:bg-blue-50/80 hover:border-blue-300/50 hover:-translate-y-0.5 active:scale-95 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+                className={`absolute cursor-pointer px-6 py-3 bg-transparent backdrop-blur-md border border-blue-200/50 text-blue-600 font-medium rounded-full shadow-lg hover:shadow-xl hover:bg-blue-50/80 hover:border-blue-300/50 hover:-translate-y-0.5 active:scale-95 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
                   isAnimated
                     ? "left-[20vw] top-[18vh] opacity-100 translate-x-0 scale-100"
                     : "left-[5vw] top-[18vh] opacity-0 -translate-x-1 scale-95"
@@ -406,7 +565,7 @@ export default function Mb_buttonfunction({
                 }}
                 onClick={() => handleButtonClick("RoomMemberInfo")}
               >
-                <span>⚙️</span>
+                <span className="cursor-pointer">⚙️</span>
               </button>
             </>
           )}
@@ -418,19 +577,19 @@ export default function Mb_buttonfunction({
             {/* Notes Header */}
             <div className="flex justify-between items-start p-4 border-b border-gray-600">
               <div className="flex-1">
-                <h3 className="text-lg font-bold text-white mb-2 dark:text-gray-200">
+                <h3 className="text-lg cursor-text font-bold text-white mb-2 dark:text-gray-200">
                   Collaborative Notes
                 </h3>
                 {isSaving && (
                   <div className="flex items-center space-x-1 text-xs text-blue-400 mt-2 dark:text-blue-300">
-                    <div className="animate-spin rounded-full h-3 w-3 border-b border-blue-400"></div>
+                    <div className="animate-spin cursor-text rounded-full h-3 w-3 border-b border-blue-400"></div>
                     <span>Saving...</span>
                   </div>
                 )}
               </div>
               <button
                 onClick={() => setIsNotesOpen(false)}
-                className="text-gray-400 hover:text-white transition-colors ml-4 flex-shrink-0 "
+                className="text-gray-400 cursor-pointer hover:text-white transition-colors ml-4 flex-shrink-0 "
               >
                 ✕
               </button>
@@ -438,60 +597,54 @@ export default function Mb_buttonfunction({
 
             {/* Notes Content */}
             <div className="flex-1 flex flex-col p-4 overflow-hidden">
-              {/* Editing Lock/Info Banner (show only one, like in room/[id]/page.js) */}
-              {localCurrentlyEditing && localCurrentlyEditing.size > 0
-                ? (() => {
-                    const uniqueEditors = Array.from(
-                      localCurrentlyEditing.values()
-                    ).filter(
-                      (user, idx, arr) =>
-                        arr.findIndex((u) => u.userId === user.userId) === idx
-                    );
-                    const editorNames = uniqueEditors
-                      .map((user) => user.userName)
-                      .join(", ");
-
-                    // Check if current user is editing
-                    const isCurrentUserEditing = uniqueEditors.some(
-                      (user) => user.userId === currentUser?.id
-                    );
-
-                    if (!isCurrentUserEditing) {
-                      // If current user is NOT an editor, show red alert
-                      return (
-                        <div className="mb-2 p-2 bg-red-600 bg-opacity-90 rounded-lg flex-shrink-0 animate-pulse text-center">
-                          <span className="text-white text-xs font-semibold">
-                            This page is already being edited by {editorNames}.
-                            To avoid conflict, come back later.
-                          </span>
-                        </div>
-                      );
-                    }
-                    // If current user is an editor, show blue info
-                    return (
-                      <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
-                        <p className="text-blue-200 text-xs dark:text-blue-300">
-                          Currently editing: {editorNames}
-                        </p>
-                      </div>
-                    );
-                  })()
-                : null}
+              {/* Editing Lock/Info Banner */}
+              {localCurrentlyEditing &&
+                localCurrentlyEditing.size > 0 &&
+                (() => {
+                  const uniqueEditors = Array.from(
+                    localCurrentlyEditing.values()
+                  ).filter(
+                    (user, idx, arr) =>
+                      arr.findIndex((u) => u.userId === user.userId) === idx
+                  );
+                  const editorNames = uniqueEditors
+                    .map((user) => user.userName)
+                    .join(", ");
+                  const isCurrentUserEditing = uniqueEditors.some(
+                    (user) => user.userId === currentUser?.id
+                  );
+                  return isCurrentUserEditing ? (
+                    <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
+                      <p className="text-blue-200 cursor-text text-xs dark:text-blue-300">
+                        console.log(`You are currently editing the notes.`);
+                        Currently editing: {editorNames}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mb-2 p-2 bg-red-600 bg-opacity-90 rounded-lg flex-shrink-0 animate-pulse text-center">
+                      <span className="text-white cursor-text text-xs font-semibold">
+                        console.log(`alerting for editing the notes.`); This
+                        page is already being edited by {editorNames}. To avoid
+                        conflict, come back later.
+                      </span>
+                    </div>
+                  );
+                })()}
 
               {/* Access Control Message */}
               {currentUser?.isGuest && (
                 <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg border border-blue-400 border-opacity-30 flex-shrink-0 dark:bg-blue-900/30 dark:border-blue-700">
                   <div className="text-center">
-                    <p className="text-blue-200 text-sm font-medium mb-1 dark:text-blue-300">
+                    <p className="text-blue-200 cursor-text text-sm font-medium mb-1 dark:text-blue-300">
                       🔒 Want to edit notes? Please login first!
                     </p>
-                    <p className="text-blue-300 text-xs mb-2 dark:text-blue-400">
+                    <p className="text-blue-300 cursor-text text-xs mb-2 dark:text-blue-400">
                       Guest users can view notes but need to sign in to make
                       edits
                     </p>
                     <button
                       onClick={() => (window.location.href = "/")}
-                      className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200 dark:bg-blue-700 dark:hover:bg-blue-600"
+                      className="px-3 py-1 bg-blue-600 cursor-pointer hover:bg-blue-700 text-white text-xs rounded-lg transition-colors duration-200 dark:bg-blue-700 dark:hover:bg-blue-600"
                     >
                       Go to Login
                     </button>
@@ -502,7 +655,7 @@ export default function Mb_buttonfunction({
               {/* View-Only Mode Message */}
               {!currentUser?.isGuest && roomSettings?.isViewOnlyMode && (
                 <div className="mb-2 p-2 bg-yellow-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-yellow-900/30">
-                  <p className="text-yellow-200 text-xs text-center dark:text-yellow-300">
+                  <p className="text-yellow-200 text-xs cursor-text text-center dark:text-yellow-300">
                     This room is in view-only mode
                   </p>
                 </div>
@@ -514,7 +667,7 @@ export default function Mb_buttonfunction({
                   <div className="flex items-center justify-center h-full">
                     <div className="text-center">
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-2"></div>
-                      <p className="text-gray-400 text-sm dark:text-gray-500">
+                      <p className="text-gray-400 cursor-text text-sm dark:text-gray-500">
                         Loading notes...
                       </p>
                     </div>
@@ -606,12 +759,14 @@ export default function Mb_buttonfunction({
               <div className="flex justify-between items-center">
                 <div className="text-xs text-gray-400">
                   <div className="flex items-center space-x-1">
-                    <span>📄</span>
-                    <span>Auto-saved locally</span>
+                    <span className="cursor-text">📄</span>
+                    <span className="cursor-text">
+                      Auto-synced to Google Drive
+                    </span>
                     {/* Open in Drive Button */}
                     {googleDocLink && (
                       <button
-                        className="ml-2 px-2 py-1 bg-green-600 hover:bg-green-700 text-white text-xs rounded flex items-center absolute right-6 gap-1 transition-colors duration-200"
+                        className="ml-2 px-2 py-1 cursor-pointer bg-green-600 hover:bg-green-700 text-white text-xs rounded flex items-center absolute right-6 gap-1 transition-colors duration-200"
                         onClick={async () => {
                           try {
                             // Show a loading message
@@ -677,7 +832,7 @@ export default function Mb_buttonfunction({
                   </div>
                 </div>
               </div>
-              <p className="text-xs text-gray-500 mt-2">
+              <p className="text-xs text-gray-500 mt-2 cursor-text">
                 Changes are automatically saved and synced with all room members
               </p>
             </div>
@@ -696,7 +851,7 @@ export default function Mb_buttonfunction({
               <h3 className="text-white font-semibold text-lg">Settings</h3>
               <button
                 onClick={toggleMenu}
-                className="text-gray-400 hover:text-white transition-colors"
+                className="text-gray-400 cursor-pointer hover:text-white transition-colors"
               >
                 ✕
               </button>
@@ -705,7 +860,7 @@ export default function Mb_buttonfunction({
             <div className="p-4 space-y-6">
               {/* Categories Section with Horizontal Scrollbar */}
               <div>
-                <h3 className="text-white font-semibold mb-4 text-sm">
+                <h3 className="text-white cursor-text font-semibold mb-4 text-sm">
                   Category
                 </h3>
                 <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-gray-800">
@@ -718,7 +873,7 @@ export default function Mb_buttonfunction({
                         <button
                           key={key}
                           onClick={() => handleCategoryChange(key)}
-                          className={`px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 whitespace-nowrap flex-shrink-0 ${
+                          className={`px-4 py-3 cursor-pointer rounded-xl text-sm font-medium transition-all duration-300 whitespace-nowrap flex-shrink-0 ${
                             selectedCategory === key
                               ? "bg-white bg-opacity-80 text-black shadow-md"
                               : "bg-gray-700 bg-opacity-70 text-white hover:bg-gray-600 hover:bg-opacity-80"
@@ -747,13 +902,13 @@ export default function Mb_buttonfunction({
                     max="100"
                     value={volume}
                     onChange={handleVolumeChange}
-                    className="flex-1 h-2 appearance-none cursor-pointer rounded-full bg-transparent custom-slider"
+                    className="flex-1 h-2 appearance-none cursor-move rounded-full bg-transparent custom-slider"
                     style={{
                       "--progress": `${volume}%`,
                       "--track-color": darkMode ? "#38bdf8" : "#2563eb",
                     }}
                   />
-                  <span className="text-white text-sm font-bold min-w-[35px] bg-gray-700 bg-opacity-70 px-2 py-1 rounded">
+                  <span className="text-white text-sm cursor-pointer font-bold min-w-[35px] bg-gray-700 bg-opacity-70 px-2 py-1 rounded">
                     {volume}%
                   </span>
                 </div>
@@ -767,15 +922,15 @@ export default function Mb_buttonfunction({
               {/* Admin Controls */}
               {isRoomAdmin && (
                 <div className="pt-4 border-t border-gray-600">
-                  <h3 className="text-white font-semibold mb-4 text-sm">
-                    🛡️ Admin Controls
+                  <h3 className="text-white cursor-text font-semibold mb-4 text-sm">
+                    Admin Controls
                   </h3>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-gray-300 text-sm">
                         Guest editing
                       </span>
-                      <span className="text-gray-400 text-xs px-2 py-1 bg-gray-700 rounded">
+                      <span className="text-gray-400 cursor-text text-xs px-2 py-1 bg-gray-700 rounded">
                         Login required
                       </span>
                     </div>
@@ -794,28 +949,28 @@ export default function Mb_buttonfunction({
             onPointerEnter={handleUserListMouseEnter}
           >
             {/* Header */}
-            <div className="flex flex-col p-4 border-b border-gray-600">
+            <div className="flex flex-col p-4 border-b border-gray-600 ">
               <div className="flex justify-between items-center mb-2">
                 <h3 className="text-white font-semibold text-lg">
                   Room Members
                 </h3>
                 <button
                   onClick={() => setIsUserListOpen(false)}
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-gray-400 cursor-pointer hover:text-white transition-colors"
                 >
                   ✕
                 </button>
               </div>
               <div className="flex items-center space-x-2 mt-1">
-                <span className="text-xs text-gray-400">Room Code:</span>
-                <span className="font-mono text-xs bg-gray-800 px-2 py-1 rounded text-yellow-300 select-all">
+                <span className="text-xs text-gray-400 ">Room Code:</span>
+                <span className="font-mono text-xs bg-gray-800 cursor-text px-2 py-1 rounded text-yellow-300 select-all">
                   {roomCode || "..."}
                 </span>
               </div>
               {roomPassword && (
                 <div className="flex items-center space-x-2 mt-1">
                   <span className="text-xs text-gray-400">Room Password:</span>
-                  <span className="font-mono text-xs bg-gray-800 px-2 py-1 rounded text-red-300 select-all">
+                  <span className="font-mono text-xs cursor-text bg-gray-800 px-2 py-1 rounded text-red-300 select-all">
                     {String(currentUser?.id) === String(roomAdminId)
                       ? roomPassword
                       : "****"}
@@ -825,9 +980,12 @@ export default function Mb_buttonfunction({
             </div>
 
             {/* User List */}
-            <div className="p-4 max-h-96 overflow-y-auto relative">
-              <div className="space-y-3">
-                {roomUsers?.map((user) => (
+            <div className="p-4 max-h-96 overflow-y-scroll relative">
+              <div className="space-y-3 modern-scrollbar">
+                {(localRoomUsers && localRoomUsers.length > 0
+                  ? localRoomUsers
+                  : roomUsers
+                )?.map((user) => (
                   <div
                     key={user.id}
                     className="flex items-center justify-between p-3 bg-gray-800 bg-opacity-50 rounded-lg hover:bg-opacity-70 transition-all duration-200 relative"
@@ -835,7 +993,7 @@ export default function Mb_buttonfunction({
                     {/* Avatar and Name */}
                     <div className="flex items-center space-x-3">
                       <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold border-2 ${
+                        className={`w-10 h-10 rounded-full cursor-pointer flex items-center justify-center text-white text-xs font-bold border-2 ${
                           Array.from(
                             localCurrentlyEditing?.values() || []
                           ).some((editor) => editor.userId === user.id)
@@ -867,31 +1025,88 @@ export default function Mb_buttonfunction({
                       </div>
                     </div>
 
-                    {/* Remove Button - Fixed click handler */}
+                    {/* Remove Button */}
                     <button
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
+                        console.log(
+                          "[Mb_buttonfunction] Remove button clicked for user:",
+                          user.id,
+                          "CurrentUser:",
+                          currentUser?.id,
+                          "RoomAdminId:",
+                          roomAdminId
+                        );
 
-                        if (
-                          String(currentUser?.id) === String(roomAdminId) &&
-                          user.id !== currentUser?.id
-                        ) {
+                        const isAdmin =
+                          String(currentUser?.id) === String(roomAdminId);
+                        const isSelf = user.id === currentUser?.id;
+
+                        if (isAdmin && !isSelf) {
+                          // Check socket connection before showing confirmation
+                          const workingSocket = propSocket || fallbackSocket;
+
+                          if (!workingSocket) {
+                            toast.error(
+                              "No connection available. Please refresh the page.",
+                              {
+                                position: "top-right",
+                                autoClose: 3000,
+                                theme: "light",
+                              }
+                            );
+                            return;
+                          }
+
+                          if (!workingSocket.connected) {
+                            // Try to reconnect
+                            workingSocket.connect();
+
+                            // Wait for connection before proceeding
+                            setTimeout(() => {
+                              if (workingSocket.connected) {
+                                // Show confirmation dialog after successful reconnection
+                                setShowConfirmationFor(user.id);
+                                const timer = setTimeout(() => {
+                                  setShowConfirmationFor(null);
+                                  setConfirmationTimer(null);
+                                }, 5000);
+                                setConfirmationTimer(timer);
+                              } else {
+                                toast.error(
+                                  "Connection failed. Please refresh the page.",
+                                  {
+                                    position: "top-right",
+                                    autoClose: 3000,
+                                    theme: "light",
+                                  }
+                                );
+                              }
+                            }, 1500);
+                            return;
+                          }
+
                           // Show confirmation dialog
                           setShowConfirmationFor(user.id);
 
                           // Clear any existing timer
                           if (confirmationTimer) {
                             clearTimeout(confirmationTimer);
+                            setConfirmationTimer(null);
                           }
 
-                          // Set new timer for auto-hide after 3 seconds
+                          // Set new timer for auto-hide after 5 seconds
                           const timer = setTimeout(() => {
                             setShowConfirmationFor(null);
                             setConfirmationTimer(null);
-                          }, 3000);
+                          }, 5000);
 
                           setConfirmationTimer(timer);
+                        } else {
+                          console.log(
+                            "[Mb_buttonfunction] Remove button disabled - not admin or trying to remove self"
+                          );
                         }
                       }}
                       disabled={
@@ -900,7 +1115,7 @@ export default function Mb_buttonfunction({
                           user.id !== currentUser?.id
                         )
                       }
-                      className={`p-2 rounded-full transition-colors ${
+                      className={`p-2 rounded-full transition-colors cursor-pointer ${
                         String(currentUser?.id) === String(roomAdminId) &&
                         user.id !== currentUser?.id
                           ? "text-red-400 hover:text-red-300 hover:bg-red-500 hover:bg-opacity-20 cursor-pointer"
@@ -923,102 +1138,106 @@ export default function Mb_buttonfunction({
                         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
                       </svg>
                     </button>
+
+                    {/* Confirmation Dialog for Removal */}
+                    {user.id === showConfirmationFor && (
+                      <div
+                        className="fixed inset-0 z-[100] flex items-center justify-center"
+                        style={{ pointerEvents: 'auto' }}
+                        onClick={(e) => {
+                          if (e.target === e.currentTarget) {
+                            cancelRemoveUser();
+                          }
+                        }}
+                      >
+                        {/* Blurred dark overlay */}
+                        <div className="absolute inset-0 bg-black/40 border-black/40 rounded-lg backdrop-blur-lg transition-all duration-300" />
+                        {/* Dialog box */}
+                        <div
+                          className="relative px-4 pt-4 pb-3 bg-red-500 bg-opacity-95 border border-red-400 rounded-2xl shadow-2xl backdrop-blur-xl w-full max-w-xs mx-auto flex flex-col items-center animate-fade-in"
+                          style={{ zIndex: 101, marginLeft: '18px', marginRight: '18px' }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="flex items-center space-x-4 mb-2">
+                            <div className="flex-shrink-0 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md">
+                              <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                className="text-red-600"
+                              >
+                                <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L5.268 18.5C4.498 20.333 5.46 22 7 22z" />
+                              </svg>
+                            </div>
+                          </div>
+                          <p className="text-white text-sm mb-4 text-center font-semibold">
+                            Are you sure you want to remove{' '}
+                            <span className="font-bold underline decoration-wavy decoration-yellow-300">{user.name}</span>{' '}from the room?
+                          </p>
+                          <div className="flex justify-center gap-3 w-full">
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                confirmRemoveUser(user.id);
+                              }}
+                              className="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-xs rounded-lg font-semibold shadow transition-colors duration-200 w-1/2"
+                            >
+                              Remove
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                cancelRemoveUser();
+                              }}
+                              className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-xs rounded-lg font-semibold shadow transition-colors duration-200 w-1/2"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
-
-              {/* Confirmation Dialog - Fixed positioning outside the loop */}
-              {showConfirmationFor === user.id && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                  <div className="bg-red-600 bg-opacity-95 border border-red-400 rounded-xl shadow-2xl backdrop-blur-sm p-6 max-w-sm mx-4">
-                    <div className="flex items-start space-x-4">
-                      {/* Warning icon */}
-                      <div className="flex-shrink-0 w-8 h-8 bg-white rounded-full flex items-center justify-center">
-                        <svg
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          className="text-red-600"
-                        >
-                          <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L5.268 18.5C4.498 20.333 5.46 22 7 22z" />
-                        </svg>
-                      </div>
-
-                      <div className="flex-1">
-                        <h3 className="text-white text-lg font-semibold mb-2">
-                          Remove User
-                        </h3>
-                        <p className="text-white text-sm mb-4">
-                          Are you sure you want to remove{" "}
-                          <span className="font-semibold">
-                            {roomUsers?.find(
-                              (u) => u.id === showConfirmationFor
-                            )?.name || "this user"}
-                          </span>{" "}
-                          from the room?
-                        </p>
-
-                        <div className="flex justify-end gap-3">
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              if (confirmationTimer) {
-                                clearTimeout(confirmationTimer);
-                                setConfirmationTimer(null);
-                              }
-                              confirmRemoveUser(user.id);
-                            }}
-                            className="px-4 py-2 bg-red-700 hover:bg-red-800 text-white text-sm rounded-lg font-medium transition-colors duration-200"
-                          >
-                            Remove
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              cancelRemoveUser();
-                            }}
-                            className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm rounded-lg font-medium transition-colors duration-200"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         )}
 
         {/* Custom Scrollbar Styles */}
         <style jsx>{`
-          .scrollbar-thin {
+          /* Modern Scrollbar for User List */
+          .modern-scrollbar {
             scrollbar-width: thin;
+            scrollbar-color: #38bdf8 #18181b;
           }
-          .scrollbar-thumb-gray-600::-webkit-scrollbar-thumb {
-            background-color: #4b5563;
-            border-radius: 6px;
+          .modern-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            background: #18181b;
+            border-radius: 8px;
           }
-          .scrollbar-track-gray-800::-webkit-scrollbar-track {
-            background-color: #1f2937;
-            border-radius: 6px;
+          .modern-scrollbar::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(56,189,248,0.15);
+            transition: background 0.3s;
           }
-          .scrollbar-thin::-webkit-scrollbar {
-            height: 6px;
+          .modern-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
           }
-          .scrollbar-thin::-webkit-scrollbar-thumb {
-            background-color: #4b5563;
-            border-radius: 6px;
+          .modern-scrollbar::-webkit-scrollbar-track {
+            background: #18181b;
+            border-radius: 8px;
           }
-          .scrollbar-thin::-webkit-scrollbar-track {
-            background-color: #1f2937;
-            border-radius: 6px;
+          /* For Firefox */
+          .modern-scrollbar {
+            scrollbar-width: thin;
+            scrollbar-color: #38bdf8 #18181b;
           }
           .custom-slider {
             background: linear-gradient(
@@ -1047,6 +1266,14 @@ export default function Mb_buttonfunction({
             cursor: pointer;
             border: 2px solid white;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+          }
+          /* Dialog fade-in animation (moved from nested style) */
+          .animate-fade-in {
+            animation: fadeInDialog 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+          }
+          @keyframes fadeInDialog {
+            0% { opacity: 0; transform: scale(0.95) translateY(20px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
           }
         `}</style>
       </div>

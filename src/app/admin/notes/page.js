@@ -1,73 +1,83 @@
-"use client"
-import React, { useState, useEffect } from 'react'
+"use client";
+import React, { useState, useEffect } from "react";
 
 const AdminNotesPage = () => {
-  const [allNotes, setAllNotes] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [selectedRoom, setSelectedRoom] = useState('all')
+  const [allNotes, setAllNotes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedRoom, setSelectedRoom] = useState("all");
 
   useEffect(() => {
-    fetchAllNotes()
-  }, [])
+    fetchAllNotes();
+  }, []);
 
   const fetchAllNotes = async () => {
     try {
-      const response = await fetch('/api/admin/keep-notes')
+      const response = await fetch("/api/admin/keep-notes");
       if (response.ok) {
-        const data = await response.json()
-        setAllNotes(data.notes || [])
+        const data = await response.json();
+        setAllNotes(data.notes || []);
       }
     } catch (error) {
-      console.error('Error fetching admin notes:', error)
+      console.error("Error fetching admin notes:", error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const deleteNote = async (noteId, roomId) => {
     try {
-      const response = await fetch(`/api/keep-notes/${roomId}?noteId=${noteId}&isAdmin=true`, {
-        method: 'DELETE'
-      })
-      
+      const response = await fetch(
+        `/api/keep-notes/${roomId}?noteId=${noteId}&isAdmin=true`,
+        {
+          method: "DELETE",
+        }
+      );
+
       if (response.ok) {
-        setAllNotes(prev => prev.filter(note => note.id !== noteId))
+        setAllNotes((prev) => prev.filter((note) => note.id !== noteId));
       }
     } catch (error) {
-      console.error('Error deleting note:', error)
+      console.error("Error deleting note:", error);
     }
-  }
+  };
 
-  const filteredNotes = selectedRoom === 'all' 
-    ? allNotes 
-    : allNotes.filter(note => note.roomId === selectedRoom)
+  const filteredNotes =
+    selectedRoom === "all"
+      ? allNotes
+      : allNotes.filter((note) => note.roomId === selectedRoom);
 
-  const uniqueRooms = [...new Set(allNotes.map(note => note.roomId))]
+  const uniqueRooms = [...new Set(allNotes.map((note) => note.roomId))];
 
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading admin notes...</div>
       </div>
-    )
+    );
   }
 
   return (
     <div className="min-h-screen bg-gray-900 p-8">
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-3xl font-bold text-white mb-8">Admin Notes Dashboard</h1>
-        
+        <h1 className="text-3xl font-bold text-white mb-8">
+          Admin Notes Dashboard
+        </h1>
+
         {/* Room Filter */}
         <div className="mb-6">
-          <label className="text-white text-sm font-medium mb-2 block">Filter by Room:</label>
+          <label className="text-white text-sm font-medium mb-2 block">
+            Filter by Room:
+          </label>
           <select
             value={selectedRoom}
             onChange={(e) => setSelectedRoom(e.target.value)}
             className="bg-gray-800 text-white px-4 py-2 rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="all">All Rooms</option>
-            {uniqueRooms.map(roomId => (
-              <option key={roomId} value={roomId}>Room: {roomId}</option>
+            {uniqueRooms.map((roomId) => (
+              <option key={roomId} value={roomId}>
+                Room: {roomId}
+              </option>
             ))}
           </select>
         </div>
@@ -80,12 +90,18 @@ const AdminNotesPage = () => {
             </div>
           ) : (
             filteredNotes.map((note) => (
-              <div key={note.id} className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+              <div
+                key={note.id}
+                className="bg-gray-800 rounded-lg p-6 border border-gray-700"
+              >
                 <div className="flex justify-between items-start mb-4">
                   <div>
-                    <h3 className="text-white font-semibold">Room: {note.roomId}</h3>
+                    <h3 className="text-white font-semibold">
+                      Room: {note.roomId}
+                    </h3>
                     <p className="text-gray-400 text-sm">
-                      By: {note.author} • {new Date(note.createdAt).toLocaleString()}
+                      By: {note.author} •{" "}
+                      {new Date(note.createdAt).toLocaleString()}
                     </p>
                   </div>
                   <button
@@ -107,20 +123,26 @@ const AdminNotesPage = () => {
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-gray-800 rounded-lg p-4 text-center">
             <h3 className="text-white font-semibold mb-2">Total Notes</h3>
-            <p className="text-2xl font-bold text-blue-400">{allNotes.length}</p>
+            <p className="text-2xl font-bold text-blue-400">
+              {allNotes.length}
+            </p>
           </div>
           <div className="bg-gray-800 rounded-lg p-4 text-center">
             <h3 className="text-white font-semibold mb-2">Active Rooms</h3>
-            <p className="text-2xl font-bold text-green-400">{uniqueRooms.length}</p>
+            <p className="text-2xl font-bold text-green-400">
+              {uniqueRooms.length}
+            </p>
           </div>
           <div className="bg-gray-800 rounded-lg p-4 text-center">
             <h3 className="text-white font-semibold mb-2">Filtered Notes</h3>
-            <p className="text-2xl font-bold text-purple-400">{filteredNotes.length}</p>
+            <p className="text-2xl font-bold text-purple-400">
+              {filteredNotes.length}
+            </p>
           </div>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default AdminNotesPage
+export default AdminNotesPage;

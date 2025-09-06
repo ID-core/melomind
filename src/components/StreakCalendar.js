@@ -105,10 +105,10 @@ export default function StreakCalendar() {
             }`}
           >
             {/* Streak Header */}
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex justify-between cursor-text items-center mb-6">
               <h3 className="text-2xl font-extrabold">Study Streak</h3>
               <div className="text-right">
-                <div className="text-3xl font-bold text-emerald-500">
+                <div className="text-3xl cursor-text font-bold text-emerald-500">
                   {currentStreak}
                 </div>
                 <div className="text-sm opacity-70">Day streak</div>

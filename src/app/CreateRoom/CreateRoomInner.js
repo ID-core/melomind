@@ -38,6 +38,7 @@ export default function CreateRoomInner() {
   const [roomData, setRoomData] = useState(null);
   // If loading=1 in query, show loader immediately
   const [loading, setLoading] = useState(() => searchParams.get("loading") === "1");
+  const [enteringRoom, setEnteringRoom] = useState(false);
   const [error, setError] = useState("");
 
   const action = searchParams.get("action");
@@ -164,9 +165,12 @@ export default function CreateRoomInner() {
 
   const enterRoom = () => {
     if (roomData) {
-      router.push(
-        `/room/${roomData._id}?roomCode=${roomData.roomCode}&type=${roomData.type}`
-      );
+      setEnteringRoom(true);
+      setTimeout(() => {
+        router.push(
+          `/room/${roomData._id}?roomCode=${roomData.roomCode}&type=${roomData.type}`
+        );
+      }, 700); // 700ms delay to show 'Entering...'
     }
   };
 
@@ -264,11 +268,11 @@ export default function CreateRoomInner() {
               </div>
               <button
                 onClick={enterRoom}
-                className="relative w-full h-14 text-xl rounded-2xl bg-green-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
+                className="relative w-full cursor-pointer h-14 text-xl rounded-2xl bg-green-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
               >
                 <span className="absolute bg-green-700 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-400 duration-700 origin-center transform transition-all"></span>
                 <span className="absolute bg-green-800 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-600 duration-500 origin-center transform transition-all"></span>
-                {loading ? "Entering..." : "Enter Room"}
+                {enteringRoom ? "Entering..." : "Enter Room"}
               </button>
             </div>
           </>
@@ -322,7 +326,7 @@ export default function CreateRoomInner() {
               <button
                 onClick={joinRoom}
                 disabled={!formData.roomCode.trim()}
-                className="relative w-full h-14 text-xl rounded-2xl bg-blue-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
+                className="relative w-full cursor-pointer h-14 text-xl rounded-2xl bg-blue-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
               >
                 <span className="absolute bg-blue-700 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-400 duration-700 origin-center transform transition-all"></span>
                 <span className="absolute bg-blue-800 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-600 duration-500 origin-center transform transition-all"></span>
@@ -330,7 +334,7 @@ export default function CreateRoomInner() {
               </button>
               <button
                 onClick={() => router.push("/")}
-                className="relative w-full h-14 text-xl rounded-2xl bg-gray-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
+                className="relative cursor-pointer w-full h-14 text-xl rounded-2xl bg-gray-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
               >
                 <span className="absolute bg-gray-700 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-400 duration-700 origin-center transform transition-all"></span>
                 <span className="absolute bg-gray-800 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-600 duration-500 origin-center transform transition-all"></span>
@@ -344,7 +348,7 @@ export default function CreateRoomInner() {
             <p className={textSub}>{error || "Invalid request"}</p>
             <button
               onClick={() => router.push("/")}
-              className="relative w-full h-14 text-xl rounded-2xl bg-gray-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
+              className="relative cursor-pointer w-full h-14 text-xl rounded-2xl bg-gray-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
             >
               <span className="absolute bg-gray-700 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-400 duration-700 origin-center transform transition-all"></span>
               <span className="absolute bg-gray-800 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-600 duration-500 origin-center transform transition-all"></span>

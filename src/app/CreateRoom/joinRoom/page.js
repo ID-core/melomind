@@ -190,7 +190,7 @@ export default function JoinRoom() {
           <button
             onClick={joinRoom}
             disabled={!formData.roomCode.trim() || loading}
-            className={`w-full h-14 rounded-2xl font-bold text-white shadow-lg transition-all ${
+            className={`w-full h-14 cursor-pointer rounded-2xl font-bold text-white shadow-lg transition-all ${
               darkMode
                 ? "bg-blue-500 hover:bg-blue-600"
                 : "bg-blue-600 hover:bg-blue-700"
@@ -201,7 +201,7 @@ export default function JoinRoom() {
           <button
             onClick={() => router.back()}
             disabled={loading}
-            className={`w-full h-14 rounded-2xl font-semibold shadow-md transition-all disabled:opacity-40 ${
+            className={`w-full h-14 cursor-pointer rounded-2xl font-semibold shadow-md transition-all disabled:opacity-40 ${
               darkMode
                 ? "bg-gray-700 text-gray-200 hover:bg-gray-600"
                 : "bg-gray-200 text-gray-800 hover:bg-gray-300"

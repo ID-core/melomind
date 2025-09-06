@@ -29,7 +29,7 @@ const BaseController = ({
 
   return (
     <>
-      <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 flex flex-row items-center justify-center lg:px-[30px] md:px-[30px] lg:py-[12px] md:py-[12px] gap-4 border border-white/30 bg-white/10 shadow backdrop-blur-lg rounded-2xl px-5 w-[85vw] sm:w-auto transition-all duration-200 [@media(max-width:426px)]:flex-col [@media(max-width:426px)]:gap-1 [@media(max-width:426px)]:py-2">
+      <div className="fixed cursor-text bottom-8 left-1/2 -translate-x-1/2 z-40 flex flex-row items-center justify-center lg:px-[30px] md:px-[30px] lg:py-[12px] md:py-[12px] gap-4 border border-white/30 bg-white/10 shadow backdrop-blur-lg rounded-2xl px-5 w-[85vw] sm:w-auto transition-all duration-200 [@media(max-width:426px)]:flex-col [@media(max-width:426px)]:gap-1 [@media(max-width:426px)]:py-2">
         {/* Timer inside same box */}
         <div className="hidden [@media(min-width:426px)]:block text-white text-sm sm:text-base font-medium">
           <Timer />
@@ -44,6 +44,7 @@ const BaseController = ({
             onClick={handleEndCallClick}
             title="End Call"
             aria-label="End Call"
+            className="cursor-pointer"
           >
             <img
               src="/end-call-icon.svg"
@@ -60,7 +61,7 @@ const BaseController = ({
           {/* Chat Button */}
           <button
             onClick={onToggleChat}
-            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shadow-lg relative mx-2 transition-all duration-150 ${
+            className={`w-10 h-10 cursor-pointer sm:w-12 sm:h-12 rounded-full flex items-center justify-center shadow-lg relative mx-2 transition-all duration-150 ${
               isChatOpen
                 ? "bg-blue-600 hover:bg-blue-700 focus:ring-2 focus:ring-blue-400"
                 : "bg-gray-600 hover:bg-gray-700 focus:ring-2 focus:ring-gray-400"
@@ -86,22 +87,22 @@ const BaseController = ({
       {showDialog && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl shadow-xl p-6 w-80 text-center">
-            <h2 className="text-lg font-semibold mb-4 text-gray-800">
+            <h2 className="text-lg cursor-text font-semibold mb-4 text-gray-800">
               End Call?
             </h2>
-            <p className="text-sm text-gray-600 mb-6">
+            <p className="text-sm cursor-text text-gray-600 mb-6">
               Are you sure you want to end this call?
             </p>
             <div className="flex justify-center gap-4">
               <button
                 onClick={confirmEndCall}
-                className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
+                className="px-4 py-2 cursor-pointer rounded-lg bg-red-600 text-white hover:bg-red-700"
               >
                 End Call
               </button>
               <button
                 onClick={cancelEndCall}
-                className="px-4 py-2 rounded-lg bg-gray-300 text-gray-800 hover:bg-gray-400"
+                className="px-4 py-2 cursor-pointer rounded-lg bg-gray-300 text-gray-800 hover:bg-gray-400"
               >
                 Cancel
               </button>

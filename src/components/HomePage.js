@@ -150,7 +150,7 @@ export default function HomePage() {
               {!darkMode && (
                 <button
                   onClick={handleClickTryit}
-                  className="group relative inline-flex items-center justify-center px-6 sm:px-8 md:px-10 lg:px-12 py-3 sm:py-4 lg:py-5 text-sm sm:text-base md:text-lg lg:text-xl font-bold text-black bg-[#f5f5dc] backdrop-blur-sm rounded-full border border-black/20 shadow-xl transition-all duration-300 hover:bg-[#eaeacb] hover:shadow-2xl hover:scale-105 active:scale-95"
+                  className="group cursor-pointer relative inline-flex items-center justify-center px-6 sm:px-8 md:px-10 lg:px-12 py-3 sm:py-4 lg:py-5 text-sm sm:text-base md:text-lg lg:text-xl font-bold text-black bg-[#f5f5dc] backdrop-blur-sm rounded-full border border-black/20 shadow-xl transition-all duration-300 hover:bg-[#eaeacb] hover:shadow-2xl hover:scale-105 active:scale-95"
                 >
                   {/* Glow Circles */}
                   <div className="absolute flex w-44">
@@ -181,7 +181,7 @@ export default function HomePage() {
               {darkMode && (
                 <button
                   onClick={handleClickTryit}
-                  className="group relative inline-flex items-center justify-center px-6 sm:px-8 md:px-10 lg:px-12 py-3 sm:py-4 lg:py-5 text-sm sm:text-base md:text-lg lg:text-xl font-bold text-gray-200 bg-gray-800/90 backdrop-blur-sm rounded-full border border-gray-700 shadow-xl transition-all duration-300 hover:bg-gray-700 hover:shadow-2xl hover:scale-105 active:scale-95"
+                  className="group cursor-pointer relative inline-flex items-center justify-center px-6 sm:px-8 md:px-10 lg:px-12 py-3 sm:py-4 lg:py-5 text-sm sm:text-base md:text-lg lg:text-xl font-bold text-gray-200 bg-gray-800/90 backdrop-blur-sm rounded-full border border-gray-700 shadow-xl transition-all duration-300 hover:bg-gray-700 hover:shadow-2xl hover:scale-105 active:scale-95"
                 >
                   {/* Glow Circles */}
                   <div className="absolute flex w-44">
@@ -223,7 +223,7 @@ export default function HomePage() {
                 <div className="space-y-4">
                   <button
                     onClick={handleJoinRoom}
-                    className="relative w-full h-14 text-xl rounded-2xl bg-blue-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
+                    className="relative cursor-pointer w-full h-14 text-xl rounded-2xl bg-blue-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
                   >
                     <span className="absolute bg-blue-700 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-400 duration-700 origin-center transform transition-all"></span>
                     <span className="absolute bg-blue-800 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-600 duration-500 origin-center transform transition-all"></span>
@@ -231,7 +231,7 @@ export default function HomePage() {
                   </button>
                   <button
                     onClick={handleCreateRoom}
-                    className="relative w-full h-14 text-xl rounded-2xl bg-green-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
+                    className="relative cursor-pointer w-full h-14 text-xl rounded-2xl bg-green-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
                   >
                     <span className="absolute bg-green-700 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-400 duration-700 origin-center transform transition-all"></span>
                     <span className="absolute bg-green-800 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-600 duration-500 origin-center transform transition-all"></span>
@@ -239,7 +239,7 @@ export default function HomePage() {
                   </button>
                   <button
                     onClick={closeModal}
-                    className="relative w-full h-14 text-xl rounded-2xl bg-gray-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
+                    className="relative cursor-pointer w-full h-14 text-xl rounded-2xl bg-gray-600 text-white overflow-hidden group z-10 hover:text-white duration-1000"
                   >
                     <span className="absolute bg-gray-700 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-400 duration-700 origin-center transform transition-all"></span>
                     <span className="absolute bg-gray-800 w-full h-64 rounded-full  group-hover:scale-100 scale-0 -z-10  top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 group-hover:duration-600 duration-500 origin-center transform transition-all"></span>
@@ -250,7 +250,7 @@ export default function HomePage() {
             ) : (
               // Create room modal
               <>
-                <h2 className="text-xl sm:text-2xl font-bold mb-6 sm:mb-8 text-center text-white drop-shadow-lg">
+                <h2 className="text-xl sm:text-2xl text-default font-bold mb-6 sm:mb-8 text-center text-white drop-shadow-lg">
                   Create Room
                 </h2>
                 <div className="space-y-6">
@@ -308,13 +308,13 @@ export default function HomePage() {
                     <button
                       onClick={createRoom}
                       disabled={roomType === "private" && !roomPassword.trim()}
-                      className="group w-full hover:bg-green-700 hover:text-white py-4 px-6 rounded-2xl font-medium border-2 hover:border-transparent text-green-200 bg-green-900 border-green-700"
+                      className="group w-full cursor-pointer hover:bg-green-700 hover:text-white py-4 px-6 rounded-2xl font-medium border-2 hover:border-transparent text-green-200 bg-green-900 border-green-700"
                     >
                       <span className="relative z-10">Create Room</span>
                     </button>
                     <button
                       onClick={resetModal}
-                      className="group w-full hover:bg-gray-700 text-white py-4 px-6 rounded-2xl font-medium border-2 hover:border-transparent bg-gray-800 border-gray-600"
+                      className="group w-full cursor-pointer hover:bg-gray-700 text-white py-4 px-6 rounded-2xl font-medium border-2 hover:border-transparent bg-gray-800 border-gray-600"
                     >
                       <span className="relative z-10">Back</span>
                     </button>

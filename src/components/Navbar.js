@@ -55,10 +55,10 @@ const Navbar = () => {
             {/* Logo with hover animation and theme-aware styling */}
             <Link
               href="/"
-              className={`text-lg sm:text-xl md:text-2xl lg:text-2xl font-extrabold transition-all duration-300 ease-in-out transform hover:scale-105 hover:drop-shadow-lg ${
+              className={`text-lg sm:text-xl md:text-2xl lg:text-2xl font-extrabold transition-all duration-300 ease-in-out transform hover:scale-105 hover:drop-shadow-lg transition-transform hover:drop-shadow-xl lg:hover:scale-110 md:hover:scale-110 sm:hover:scale-90 hover:scale-90 ${
                 darkMode
-                  ? "text-white hover:text-blue-400"
-                  : "text-black hover:text-blue-600"
+                  ? "text-white"
+                  : "text-black"
               }`}
               style={{
                 WebkitTextStroke: darkMode
@@ -74,7 +74,7 @@ const Navbar = () => {
               <span className="mr-8 max-[270px]:hidden"><ThemeToggle /></span>
               <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`focus:outline-none transition-all duration-300 ease-in-out transform hover:scale-110 hover:rotate-6 rounded-lg p-2 ${
+                className={`focus:outline-none transition-all duration-300 ease-in-out transform hover:scale-110 hover:rotate-6 cursor-pointer rounded-lg p-2 ${
                   darkMode
                     ? "text-white hover:bg-white/10"
                     : "text-black hover:bg-black/10"
@@ -115,7 +115,7 @@ const Navbar = () => {
               <li>
                 <Link
                   href="/"
-                  className={`transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-md px-3 py-2 rounded-lg ${
+                  className={`transition-all duration-300 ease-in-out transform cursor-pointer hover:scale-110 hover:drop-shadow-md px-3 py-2 rounded-lg ${
                     darkMode
                       ? "hover:text-blue-400 hover:bg-white/10"
                       : "hover:text-blue-600 hover:bg-black/10"
@@ -127,7 +127,7 @@ const Navbar = () => {
               <li>
                 <Link
                   href="/profile"
-                  className={`transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-lg px-3 py-2 rounded-lg ${
+                  className={`transition-all duration-300 ease-in-out transform cursor-pointer hover:scale-110 hover:drop-shadow-lg px-3 py-2 rounded-lg ${
                     darkMode
                       ? "hover:text-blue-400 hover:bg-white/10"
                       : "hover:text-blue-600 hover:bg-black/10"
@@ -140,12 +140,12 @@ const Navbar = () => {
                 <ThemeToggle />
               </li>
               <li>
-                <div className="flex justify-end items-center gap-2 sm:gap-4">
+                <div className="flex justify-end cursor-pointer items-center gap-2 sm:gap-4">
                   <SignedOut>
                     {/* Sign In Button with theme-aware gradient */}
                     <SignInButton>
                       <button
-                        className={`text-white rounded-full font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-6 cursor-pointer transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-lg active:scale-95 ${
+                        className={`text-white cursor-pointer rounded-full font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-6 cursor-pointer transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-lg active:scale-95 ${
                           darkMode
                             ? " bg-gradient-to-r from-cyan-500 to-blue-500 hover:bg-gradient-to-bl"
                             : "bg-gradient-to-br from-purple-600 to-blue-500 hover:bg-gradient-to-bl"
@@ -158,7 +158,7 @@ const Navbar = () => {
                     {/* Sign Up Button with theme-aware gradient */}
                     <SignUpButton>
                       <button
-                        className={`text-white rounded-full font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-6 cursor-pointer transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-xl active:scale-95 ${
+                        className={`text-white cursor-pointer rounded-full font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-6 cursor-pointer transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-xl active:scale-95 ${
                           darkMode
                             ? "bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 hover:from-emerald-700 hover:via-teal-700 hover:to-cyan-800 "
                             : "bg-gradient-to-br from-green-400 to-blue-600 hover:bg-gradient-to-bl"
@@ -171,7 +171,7 @@ const Navbar = () => {
 
                   {/* User Button with hover animation */}
                   <SignedIn>
-                    <div className="transition-all duration-300 ease-in-out transform hover:scale-110">
+                    <div className="transition-all cursor-pointer duration-300 ease-in-out transform hover:scale-110">
                       <UserButton />
                     </div>
                   </SignedIn>
@@ -196,7 +196,7 @@ const Navbar = () => {
                 <div className="flex flex-col space-y-3 w-full px-4">
                   <Link
                     href="/"
-                    className={`text-center font-medium transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-md py-1  px-4 rounded-lg ${
+                    className={`text-center cursor-pointer font-medium transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-md py-1  px-4 rounded-lg ${
                       darkMode
                         ? "text-white hover:text-blue-400 hover:bg-white/10"
                         : "text-black hover:text-blue-600 hover:bg-black/10"
@@ -207,7 +207,7 @@ const Navbar = () => {
                   </Link>
                   <Link
                     href="/profile"
-                    className={`text-center font-medium transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-lg py-1  px-4 rounded-lg ${
+                    className={`text-center cursor-pointer font-medium transition-all duration-300 ease-in-out transform hover:scale-110 hover:drop-shadow-lg py-1  px-4 rounded-lg ${
                       darkMode
                         ? "text-white hover:text-blue-400 hover:bg-white/10"
                         : "text-black hover:text-blue-600 hover:bg-black/10"
@@ -223,7 +223,7 @@ const Navbar = () => {
                   <SignedOut>
                     <SignInButton>
                       <button
-                        className={`text-white rounded-full font-medium text-sm h-10 px-5 cursor-pointer transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-lg active:scale-95 ${
+                        className={`text-white cursor-pointer rounded-full font-medium text-sm h-10 px-5 transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-lg active:scale-95 ${
                           darkMode
                             ? "bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-700 hover:from-blue-700 hover:via-purple-700 hover:to-indigo-800"
                             : "bg-gradient-to-r from-purple-500 via-blue-500 to-indigo-600 hover:from-purple-600 hover:via-blue-600 hover:to-indigo-700"
@@ -234,7 +234,7 @@ const Navbar = () => {
                     </SignInButton>
                     <SignUpButton>
                       <button
-                        className={`text-white rounded-full font-medium text-sm h-10 px-5 cursor-pointer transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-xl active:scale-95 ${
+                        className={`text-white cursor-pointer rounded-full font-medium text-sm h-10 px-5 transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-xl active:scale-95 ${
                           darkMode
                             ? "bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 hover:from-emerald-700 hover:via-teal-700 hover:to-cyan-800 hover:shadow-emerald-500/25"
                             : "bg-gradient-to-r from-pink-500 via-rose-500 to-orange-500 hover:from-pink-600 hover:via-rose-600 hover:to-orange-600 hover:shadow-pink-500/25"
@@ -245,7 +245,7 @@ const Navbar = () => {
                     </SignUpButton>
                   </SignedOut>
                   <SignedIn>
-                    <div className="transition-all duration-300 ease-in-out transform hover:scale-110">
+                    <div className="transition-all cursor-pointer duration-300 ease-in-out transform hover:scale-110">
                       <UserButton />
                     </div>
                   </SignedIn>
