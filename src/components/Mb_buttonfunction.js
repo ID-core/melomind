@@ -234,7 +234,7 @@ export default function Mb_buttonfunction({
   const handleButtonClick = (buttonName) => {
     console.log(`${buttonName} clicked`);
 
-    // Handle specific button actions
+    // Handling specific button actions
     switch (buttonName) {
       case "Notes":
         setIsNotesOpen(!isNotesOpen);
@@ -257,32 +257,52 @@ export default function Mb_buttonfunction({
     }
   };
 
-  // Listen for socket events for editing status and removal
+  // Enhanced socket event handler with debugging
   useEffect(() => {
     if (!socket) return;
 
-    // Editing lock event with debug logging
-    const handleEditingNotes = ({ userId, userName, isEditing }) => {
+    const handleEditingNotes = ({ userId, userName, isEditing, clientId }) => {
       console.log("[MOBILE DEBUG] Received user-editing-notes event:", {
         userId,
         userName,
         isEditing,
         roomId,
+        currentUserId: currentUser?.id,
+        currentUserName: currentUser?.name,
       });
 
       setLocalCurrentlyEditing((prev) => {
         const newMap = new Map(prev);
-        if (isEditing) {
-          newMap.set(userId, { userId, userName });
-          console.log("[MOBILE DEBUG] Added user to editing map:", userId);
-        } else {
-          newMap.delete(userId);
-          console.log("[MOBILE DEBUG] Removed user from editing map:", userId);
-        }
         console.log(
-          "[MOBILE DEBUG] Current editing map:",
+          "[MOBILE DEBUG] Previous editing map:",
+          Array.from(prev.entries())
+        );
+
+        if (isEditing) {
+          const key = `${String(userId)}:${String(clientId || "unknown")}`;
+          newMap.set(key, { userId, userName, clientId });
+          console.log(
+            "[MOBILE DEBUG] Added user to editing map:",
+            key,
+            userName
+          );
+        } else {
+          const key = `${String(userId)}:${String(clientId || "unknown")}`;
+          newMap.delete(key);
+          console.log("[MOBILE DEBUG] Removed user from editing map:", key);
+        }
+
+        console.log(
+          "[MOBILE DEBUG] New editing map:",
           Array.from(newMap.entries())
         );
+
+        // Additional debug: Check if this affects current user
+        const othersEditing = Array.from(newMap.values()).filter(
+          (user) => user.userId !== currentUser?.id
+        );
+        console.log("[MOBILE DEBUG] Others currently editing:", othersEditing);
+
         return newMap;
       });
     };
@@ -290,15 +310,22 @@ export default function Mb_buttonfunction({
     socket.on("user-editing-notes", handleEditingNotes);
 
     // Redirect to homescreen if removed from room
-    const handleRemovedFromRoom = ({ roomId: removedRoomId, reason }) => {
+    const handleRemovedFromRoom = ({ roomId: removedRoomId }) => {
       if (String(removedRoomId) === String(roomId)) {
-        setTimeout(() => {
-          alert(
-            "You have been removed from the room by the admin." +
-              (reason ? ` Reason: ${reason}` : "")
-          );
-          window.location.href = "/";
-        }, 100);
+          toast.error("You have been removed from the room by the admin.", {
+            position: "top-right",
+            autoClose: 1200,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: "light",
+            transition: "Bounce",
+          });
+          setTimeout(() => {
+            window.location.href = "/";
+          }, 1200);
       }
     };
     socket.on("removed-from-room", handleRemovedFromRoom);
@@ -307,7 +334,42 @@ export default function Mb_buttonfunction({
       socket.off("user-editing-notes", handleEditingNotes);
       socket.off("removed-from-room", handleRemovedFromRoom);
     };
-  }, [socket, roomId]);
+  }, [socket, roomId, currentUser?.id]);
+
+  // Cross-tab fallback: listen to localStorage editing flag to show red banner without sockets
+  useEffect(() => {
+    const storageKey = `notesEditing:${roomId}`;
+    const handleStorage = (e) => {
+      if (e.key !== storageKey) return;
+      try {
+        const data = e.newValue ? JSON.parse(e.newValue) : null;
+        setLocalCurrentlyEditing((prev) => {
+          const newMap = new Map(prev);
+          const tabClientId = data?.clientId || "local";
+          const key = `${String(data?.userId)}:${String(tabClientId)}`;
+          if (data && data.isEditing) {
+            newMap.set(key, {
+              userId: data.userId,
+              userName: data.userName,
+              clientId: tabClientId,
+            });
+          } else if (data && !data.isEditing) {
+            newMap.delete(key);
+          } else if (!data) {
+            // cleared
+            Array.from(newMap.keys()).forEach((k) => {
+              if (k.startsWith(`${String(currentUser?.id)}:`)) newMap.delete(k);
+            });
+          }
+          return newMap;
+        });
+      } catch (_err) {
+        // ignore parse errors
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [roomId, currentUser?.id]);
 
   // Debounced auto-save: only save if content changed
   const [lastSavedNotes, setLastSavedNotes] = useState("");
@@ -324,6 +386,7 @@ export default function Mb_buttonfunction({
         });
     }
   }, [isNotesOpen, roomId]);
+
   useEffect(() => {
     const timeoutId = setTimeout(async () => {
       // Only save if content changed AND user is the current editor
@@ -400,29 +463,9 @@ export default function Mb_buttonfunction({
     };
     socket.on("room-users", handleRoomUsers);
 
-    // Redirect to homescreen if removed from room
-    const handleRemovedFromRoom = ({ roomId: removedRoomId, reason }) => {
-      console.log(
-        "[Mb_buttonfunction] Received removed-from-room:",
-        removedRoomId,
-        reason
-      );
-      if (String(removedRoomId) === String(roomId)) {
-        setTimeout(() => {
-          alert(
-            "You have been removed from the room by the admin." +
-              (reason ? ` Reason: ${reason}` : "")
-          );
-          window.location.href = "/";
-        }, 1000);
-      }
-    };
-    socket.on("removed-from-room", handleRemovedFromRoom);
-
-    return () => {
-      socket.off("room-users", handleRoomUsers);
-      socket.off("removed-from-room", handleRemovedFromRoom);
-    };
+      return () => {
+        socket.off("room-users", handleRoomUsers);
+      };
   }, [socket, roomId]);
 
   // Socket connection monitoring
@@ -597,39 +640,34 @@ export default function Mb_buttonfunction({
 
             {/* Notes Content */}
             <div className="flex-1 flex flex-col p-4 overflow-hidden">
-              {/* Editing Lock/Info Banner */}
-              {localCurrentlyEditing &&
-                localCurrentlyEditing.size > 0 &&
-                (() => {
-                  const uniqueEditors = Array.from(
-                    localCurrentlyEditing.values()
-                  ).filter(
-                    (user, idx, arr) =>
-                      arr.findIndex((u) => u.userId === user.userId) === idx
-                  );
+              {/* Enhanced Editing Lock/Info Banner with debugging */}
+              {(() => {
+                // Use only the socket-synced editing state for all users
+                const uniqueEditors = Array.from(
+                  localCurrentlyEditing.values()
+                ).filter(
+                  (user, idx, arr) =>
+                    arr.findIndex((u) => u.userId === user.userId) === idx
+                );
+                if (uniqueEditors.length > 0) {
                   const editorNames = uniqueEditors
                     .map((user) => user.userName)
                     .join(", ");
-                  const isCurrentUserEditing = uniqueEditors.some(
-                    (user) => user.userId === currentUser?.id
-                  );
-                  return isCurrentUserEditing ? (
-                    <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
-                      <p className="text-blue-200 cursor-text text-xs dark:text-blue-300">
-                        console.log(`You are currently editing the notes.`);
-                        Currently editing: {editorNames}
+                  return (
+                    <>
+                      <div className="mb-1 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 ">
+                        <p className="text-blue-200 cursor-text text-xs">
+                          Currently editing: {editorNames}.
+                        </p>
+                      </div>
+                      <p className="text-red-400 pb-2 text-md text-bold cursor-text text-xs">
+                        To avoid conflict come back later.
                       </p>
-                    </div>
-                  ) : (
-                    <div className="mb-2 p-2 bg-red-600 bg-opacity-90 rounded-lg flex-shrink-0 animate-pulse text-center">
-                      <span className="text-white cursor-text text-xs font-semibold">
-                        console.log(`alerting for editing the notes.`); This
-                        page is already being edited by {editorNames}. To avoid
-                        conflict, come back later.
-                      </span>
-                    </div>
+                    </>
                   );
-                })()}
+                }
+                return null;
+              })()}
 
               {/* Access Control Message */}
               {currentUser?.isGuest && (
@@ -661,7 +699,7 @@ export default function Mb_buttonfunction({
                 </div>
               )}
 
-              {/* Text Editor - Always show textarea, like in room/[id]/page.js */}
+              {/* Single Text Editor */}
               <div className="flex-1 min-h-0">
                 {isLoadingNotes ? (
                   <div className="flex items-center justify-center h-full">
@@ -677,18 +715,37 @@ export default function Mb_buttonfunction({
                     value={notesContent}
                     onChange={(e) => setNotesContent(e.target.value)}
                     onFocus={(e) => {
-                      // Only allow editing if this user is the only editor or no one is editing
-                      if (
-                        localCurrentlyEditing &&
-                        localCurrentlyEditing.size > 0 &&
-                        !Array.from(localCurrentlyEditing.values()).some(
-                          (user) => user.userId === currentUser?.id
-                        )
-                      ) {
-                        // Do not allow focus
+                      // Check if someone else is already editing
+                      const othersEditing = Array.from(
+                        localCurrentlyEditing.values()
+                      ).some(
+                        (user) =>
+                          String(user.userId) !== String(currentUser?.id)
+                      );
+                      // -------------------------------------------------------------------------------------------------------------------------------
+                      if (othersEditing) {
+                        // Don't allow focus if someone else is editing
                         e.target.blur();
                         return;
                       }
+
+                      // Update local state immediately
+                      setLocalCurrentlyEditing((prev) => {
+                        const newMap = new Map(prev);
+                        if (currentUser) {
+                          const key = `${String(currentUser.id)}:${String(
+                            (socket && socket.id) || "local"
+                          )}`;
+                          newMap.set(key, {
+                            userId: currentUser.id,
+                            userName: currentUser.name,
+                            clientId: socket && socket.id,
+                          });
+                        }
+                        return newMap;
+                      });
+
+                      // Emit socket event
                       if (socket && currentUser && roomId) {
                         socket.emit("user-editing-notes", {
                           roomId,
@@ -696,17 +753,39 @@ export default function Mb_buttonfunction({
                           userName: currentUser.name,
                           isEditing: true,
                         });
-                        // Update local editing state for sender as well
-                        setLocalCurrentlyEditing((prev) => {
-                          const newSet = new Set(prev);
-                          newSet.add(currentUser.id);
-                          return newSet;
-                        });
                       }
-                      if (typeof handleNotesEditingStart === "function")
+                      // Cross-tab signal
+                      try {
+                        localStorage.setItem(
+                          `notesEditing:${roomId}`,
+                          JSON.stringify({
+                            roomId,
+                            userId: currentUser?.id,
+                            userName: currentUser?.name,
+                            clientId: socket && socket.id,
+                            isEditing: true,
+                          })
+                        );
+                      } catch (_e) {}
+
+                      if (typeof handleNotesEditingStart === "function") {
                         handleNotesEditingStart(e);
+                      }
                     }}
                     onBlur={(e) => {
+                      // Update local state immediately
+                      setLocalCurrentlyEditing((prev) => {
+                        const newMap = new Map(prev);
+                        if (currentUser) {
+                          const key = `${String(currentUser.id)}:${String(
+                            (socket && socket.id) || "local"
+                          )}`;
+                          newMap.delete(key);
+                        }
+                        return newMap;
+                      });
+
+                      // Emit socket event
                       if (socket && currentUser && roomId) {
                         socket.emit("user-editing-notes", {
                           roomId,
@@ -714,32 +793,39 @@ export default function Mb_buttonfunction({
                           userName: currentUser.name,
                           isEditing: false,
                         });
-                        // Remove local editing state for sender as well
-                        setLocalCurrentlyEditing((prev) => {
-                          const newMap = new Map(prev);
-                          newMap.delete(currentUser.id);
-                          return newMap;
-                        });
                       }
-                      if (typeof handleNotesEditingStop === "function")
+                      // Cross-tab signal
+                      try {
+                        localStorage.setItem(
+                          `notesEditing:${roomId}`,
+                          JSON.stringify({
+                            roomId,
+                            userId: currentUser?.id,
+                            userName: currentUser?.name,
+                            clientId: socket && socket.id,
+                            isEditing: false,
+                          })
+                        );
+                      } catch (_e) {}
+
+                      if (typeof handleNotesEditingStop === "function") {
                         handleNotesEditingStop(e);
+                      }
                     }}
                     disabled={
                       !canEditNotes() ||
-                      (localCurrentlyEditing &&
-                        localCurrentlyEditing.size > 0 &&
-                        !Array.from(localCurrentlyEditing.values()).some(
-                          (user) => user.userId === currentUser?.id
-                        ))
+                      Array.from(localCurrentlyEditing.values()).some(
+                        (user) =>
+                          String(user.userId) !== String(currentUser?.id)
+                      )
                     }
                     placeholder="Start typing your collaborative notes here"
                     className={`w-full h-full bg-gray-800 bg-opacity-50 text-white p-4 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 resize-none font-mono leading-relaxed ${
                       !canEditNotes() ||
-                      (localCurrentlyEditing &&
-                        localCurrentlyEditing.size > 0 &&
-                        !Array.from(localCurrentlyEditing.values()).some(
-                          (user) => user.userId === currentUser?.id
-                        ))
+                      Array.from(localCurrentlyEditing.values()).some(
+                        (user) =>
+                          String(user.userId) !== String(currentUser?.id)
+                      )
                         ? "cursor-not-allowed opacity-60"
                         : ""
                     } dark:bg-gray-700 dark:bg-opacity-50`}
@@ -1143,7 +1229,7 @@ export default function Mb_buttonfunction({
                     {user.id === showConfirmationFor && (
                       <div
                         className="fixed inset-0 z-[100] flex items-center justify-center"
-                        style={{ pointerEvents: 'auto' }}
+                        style={{ pointerEvents: "auto" }}
                         onClick={(e) => {
                           if (e.target === e.currentTarget) {
                             cancelRemoveUser();
@@ -1155,7 +1241,11 @@ export default function Mb_buttonfunction({
                         {/* Dialog box */}
                         <div
                           className="relative px-4 pt-4 pb-3 bg-red-500 bg-opacity-95 border border-red-400 rounded-2xl shadow-2xl backdrop-blur-xl w-full max-w-xs mx-auto flex flex-col items-center animate-fade-in"
-                          style={{ zIndex: 101, marginLeft: '18px', marginRight: '18px' }}
+                          style={{
+                            zIndex: 101,
+                            marginLeft: "18px",
+                            marginRight: "18px",
+                          }}
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center space-x-4 mb-2">
@@ -1174,8 +1264,11 @@ export default function Mb_buttonfunction({
                             </div>
                           </div>
                           <p className="text-white text-sm mb-4 text-center font-semibold">
-                            Are you sure you want to remove{' '}
-                            <span className="font-bold underline decoration-wavy decoration-yellow-300">{user.name}</span>{' '}from the room?
+                            Are you sure you want to remove{" "}
+                            <span className="font-bold underline decoration-wavy decoration-yellow-300">
+                              {user.name}
+                            </span>{" "}
+                            from the room?
                           </p>
                           <div className="flex justify-center gap-3 w-full">
                             <button
@@ -1224,7 +1317,7 @@ export default function Mb_buttonfunction({
           .modern-scrollbar::-webkit-scrollbar-thumb {
             background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
             border-radius: 8px;
-            box-shadow: 0 2px 8px rgba(56,189,248,0.15);
+            box-shadow: 0 2px 8px rgba(56, 189, 248, 0.15);
             transition: background 0.3s;
           }
           .modern-scrollbar::-webkit-scrollbar-thumb:hover {
@@ -1269,11 +1362,17 @@ export default function Mb_buttonfunction({
           }
           /* Dialog fade-in animation (moved from nested style) */
           .animate-fade-in {
-            animation: fadeInDialog 0.3s cubic-bezier(0.34,1.56,0.64,1) both;
+            animation: fadeInDialog 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
           }
           @keyframes fadeInDialog {
-            0% { opacity: 0; transform: scale(0.95) translateY(20px); }
-            100% { opacity: 1; transform: scale(1) translateY(0); }
+            0% {
+              opacity: 0;
+              transform: scale(0.95) translateY(20px);
+            }
+            100% {
+              opacity: 1;
+              transform: scale(1) translateY(0);
+            }
           }
         `}</style>
       </div>

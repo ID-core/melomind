@@ -211,8 +211,8 @@ app.prepare().then(() => {
     // Handle user editing status for notes
     socket.on('user-editing-notes', ({ roomId, userId, userName, isEditing }) => {
       console.log(`User ${userName} ${isEditing ? 'started' : 'stopped'} editing notes in room ${roomId}`);
-      // Broadcast editing status to all users in the room except sender
-      socket.to(roomId).emit('user-editing-notes', { userId, userName, isEditing });
+      // Broadcast editing status to all users in the room INCLUDING sender
+      io.to(roomId).emit('user-editing-notes', { userId, userName, isEditing, clientId: socket.id });
     });
 
     // Handle room settings updates

@@ -466,17 +466,17 @@ const Page = () => {
           console.log(
             "[removed-from-room] Room ID match, showing alert and redirecting."
           );
-          toast.info("You have been removed from the room by the admin.", {
-            position: "top-right",
-            autoClose: 2000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-            theme: "light",
-            transition: "Bounce",
-          });
+          // toast.info("You have been removed from the room by the admin.", {
+          //   position: "top-right",
+          //   autoClose: 2000,
+          //   hideProgressBar: false,
+          //   closeOnClick: true,
+          //   pauseOnHover: true,
+          //   draggable: true,
+          //   progress: undefined,
+          //   theme: "light",
+          //   transition: "Bounce",
+          // });
           setTimeout(() => {
             router.push("/");
           }, 2000);
@@ -869,6 +869,7 @@ const Page = () => {
               handleNotesEditingStop={handleNotesEditingStop}
               googleDocLink={googleDocLink}
               roomId={roomId}
+              socket={socket}
               // Room users related props
               roomUsers={roomUsers}
               isUserListOpen={isUserListOpen}
@@ -948,8 +949,7 @@ const Page = () => {
                             .map((user) => user.userName)
                             .join(", ");
                           return Array.from(currentlyEditing).some(
-                            (user) => user.userId === currentUser?.id
-                          ) ? (
+                            (user) => user.userId === currentUser?.id) ? (
                             <div className="mb-2 p-2 bg-blue-500 bg-opacity-20 rounded-lg flex-shrink-0 dark:bg-blue-900/30">
                               <p className="text-blue-200 cursor-text text-xs dark:text-blue-300">
                                 Currently editing: {editorNames}
@@ -958,8 +958,7 @@ const Page = () => {
                           ) : (
                             <div className="mb-2 p-2 bg-red-600 bg-opacity-90 rounded-lg flex-shrink-0 animate-pulse text-center">
                               <span className="text-white cursor-text text-xs font-semibold">
-                                This page is already being edited by{" "}
-                                {editorNames}. To avoid conflict, come back
+                                This page is already being edited by {editorNames}. To avoid conflict, come back
                                 later.
                               </span>
                             </div>
@@ -1564,7 +1563,6 @@ const Page = () => {
             </div>
 
             {/* Chat Sidebar */}
-            {/* Chat Sidebar with animation */}
             <div
               className={`fixed top-0 right-0 h-[83%] md:h-[95%] sm:h-[86%] lg:h-full z-40 shadow-2xl transition-transform duration-500 ease-in-out ${
                 isChatOpen ? "translate-x-0" : "translate-x-full"
