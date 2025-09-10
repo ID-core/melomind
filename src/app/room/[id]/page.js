@@ -361,11 +361,14 @@ const Page = () => {
           // Only set notes if file exists and not deleted
           if (data && !data.deleted) {
             setNotesContent(data.content || "");
+            setGoogleDocLink(data.googleDocLink || "");
           } else {
             setNotesContent(""); // File deleted, show empty notes
+            setGoogleDocLink("");
           }
         } else {
           setNotesContent(""); // File deleted or not found
+          setGoogleDocLink("");
         }
       } catch (error) {
         setNotesContent(""); // File deleted or not found
