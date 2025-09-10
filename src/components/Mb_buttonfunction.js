@@ -849,54 +849,41 @@ export default function Mb_buttonfunction({
                     <span className="cursor-text">
                       Auto-synced to Google Drive
                     </span>
-                    {/* Open in Drive Button */}
-                    {googleDocLink && (
-                      <button
-                        className="ml-2 px-2 py-1 cursor-pointer bg-green-600 hover:bg-green-700 text-white text-xs rounded flex items-center absolute right-6 gap-1 transition-colors duration-200"
-                        onClick={async () => {
-                          try {
-                            // Show a loading message
-                            const loadingMsg = document.createElement("div");
-                            loadingMsg.innerText = "Syncing notes to Drive...";
-                            loadingMsg.style.position = "fixed";
-                            loadingMsg.style.top = "20px";
-                            loadingMsg.style.left = "50%";
-                            loadingMsg.style.transform = "translateX(-50%)";
-                            loadingMsg.style.background = "#43A047";
-                            loadingMsg.style.color = "white";
-                            loadingMsg.style.padding = "8px 16px";
-                            loadingMsg.style.borderRadius = "8px";
-                            loadingMsg.style.zIndex = "9999";
-                            document.body.appendChild(loadingMsg);
+                    {/* Open in Drive Button - always visible, disabled if no link */}
+                    <button
+                      className={`ml-2 px-2 py-1 cursor-pointer bg-green-600 hover:bg-green-700 text-white text-xs rounded flex items-center absolute right-6 gap-1 transition-colors duration-200 ${!googleDocLink ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      onClick={async () => {
+                        if (!googleDocLink) return;
+                        try {
+                          // Show a loading message
+                          const loadingMsg = document.createElement("div");
+                          loadingMsg.innerText = "Syncing notes to Drive...";
+                          loadingMsg.style.position = "fixed";
+                          loadingMsg.style.top = "20px";
+                          loadingMsg.style.left = "50%";
+                          loadingMsg.style.transform = "translateX(-50%)";
+                          loadingMsg.style.background = "#43A047";
+                          loadingMsg.style.color = "white";
+                          loadingMsg.style.padding = "8px 16px";
+                          loadingMsg.style.borderRadius = "8px";
+                          loadingMsg.style.zIndex = "9999";
+                          document.body.appendChild(loadingMsg);
 
-                            const res = await fetch(
-                              `/api/keep-notes/${roomId}`
-                            );
-                            const data = await res.json();
+                          const res = await fetch(
+                            `/api/keep-notes/${roomId}`
+                          );
+                          const data = await res.json();
 
-                            // Wait a short delay to ensure Drive sync
-                            await new Promise((resolve) =>
-                              setTimeout(resolve, 800)
-                            );
+                          // Wait a short delay to ensure Drive sync
+                          await new Promise((resolve) =>
+                            setTimeout(resolve, 800)
+                          );
 
-                            document.body.removeChild(loadingMsg);
+                          document.body.removeChild(loadingMsg);
 
-                            if (data.googleDocLink) {
-                              window.open(data.googleDocLink, "_blank");
-                            } else {
-                              toast.error("Failed to sync notes to Drive.", {
-                                position: "top-right",
-                                autoClose: 2000,
-                                hideProgressBar: false,
-                                closeOnClick: true,
-                                pauseOnHover: true,
-                                draggable: true,
-                                progress: undefined,
-                                theme: "light",
-                                transition: "Bounce",
-                              });
-                            }
-                          } catch (err) {
+                          if (data.googleDocLink) {
+                            window.open(data.googleDocLink, "_blank");
+                          } else {
                             toast.error("Failed to sync notes to Drive.", {
                               position: "top-right",
                               autoClose: 2000,
@@ -909,12 +896,25 @@ export default function Mb_buttonfunction({
                               transition: "Bounce",
                             });
                           }
-                        }}
-                        title="Open notes document in Drive"
-                      >
-                        <span>Open in Drive</span>
-                      </button>
-                    )}
+                        } catch (err) {
+                          toast.error("Failed to sync notes to Drive.", {
+                            position: "top-right",
+                            autoClose: 2000,
+                            hideProgressBar: false,
+                            closeOnClick: true,
+                            pauseOnHover: true,
+                            draggable: true,
+                            progress: undefined,
+                            theme: "light",
+                            transition: "Bounce",
+                          });
+                        }
+                      }}
+                      title={googleDocLink ? "Open notes document in Drive" : "Google Drive link not available yet"}
+                      disabled={!googleDocLink}
+                    >
+                      <span>Open in Drive</span>
+                    </button>
                   </div>
                 </div>
               </div>
