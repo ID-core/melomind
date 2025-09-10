@@ -1117,7 +1117,7 @@ const Page = () => {
                           </span>
                         </div>
                       </div>
-                      {googleDocLink && (
+                      {googleDocLink ? (
                         <div className="flex flex-col items-center w-full max-w-[220px] mx-auto">
                           <button
                             className="text-xs bg-green-600 cursor-pointer hover:bg-green-700 text-white px-3 py-1 rounded transition-colors"
@@ -1125,54 +1125,43 @@ const Page = () => {
                             onClick={async () => {
                               try {
                                 // Show a loading message
-                                const loadingMsg =
-                                  document.createElement("div");
-                                loadingMsg.innerText =
-                                  "Syncing notes to Drive...";
+                                const loadingMsg = document.createElement("div");
+                                loadingMsg.innerText = "Syncing notes to Drive...";
                                 loadingMsg.style.position = "fixed";
                                 loadingMsg.style.top = "20px";
                                 loadingMsg.style.left = "50%";
                                 loadingMsg.style.transform = "translateX(-50%)";
-                                loadingMsg.style.background = "##43A047";
+                                loadingMsg.style.background = "#43A047";
                                 loadingMsg.style.color = "white";
                                 loadingMsg.style.padding = "8px 16px";
                                 loadingMsg.style.borderRadius = "8px";
                                 loadingMsg.style.zIndex = "9999";
                                 document.body.appendChild(loadingMsg);
 
-                                const res = await fetch(
-                                  `/api/keep-notes/${roomId}`
-                                );
+                                const res = await fetch(`/api/keep-notes/${roomId}`);
                                 const data = await res.json();
 
                                 // Wait a short delay to ensure Drive sync
-                                await new Promise((resolve) =>
-                                  setTimeout(resolve, 800)
-                                );
+                                await new Promise((resolve) => setTimeout(resolve, 800));
 
                                 document.body.removeChild(loadingMsg);
 
                                 if (data.googleDocLink) {
                                   window.open(data.googleDocLink, "_blank");
                                 } else {
-                                  // alert("Failed to sync notes to Drive.");
-                                  toast.error(
-                                    "Failed to sync notes to Drive.",
-                                    {
-                                      position: "top-right",
-                                      autoClose: 2000,
-                                      hideProgressBar: false,
-                                      closeOnClick: true,
-                                      pauseOnHover: true,
-                                      draggable: true,
-                                      progress: undefined,
-                                      theme: "light",
-                                      transition: "Bounce",
-                                    }
-                                  );
+                                  toast.error("Failed to sync notes to Drive.", {
+                                    position: "top-right",
+                                    autoClose: 2000,
+                                    hideProgressBar: false,
+                                    closeOnClick: true,
+                                    pauseOnHover: true,
+                                    draggable: true,
+                                    progress: undefined,
+                                    theme: "light",
+                                    transition: "Bounce",
+                                  });
                                 }
                               } catch (err) {
-                                // alert("Failed to sync notes to Drive.");
                                 toast.error("Failed to sync notes to Drive.", {
                                   position: "top-right",
                                   autoClose: 2000,
@@ -1190,11 +1179,14 @@ const Page = () => {
                             <span>Open in Drive</span>
                           </button>
                         </div>
+                      ) : (
+                        <div className="flex flex-col items-center w-full max-w-[220px] mx-auto">
+                          <span className="text-xs text-red-500 mt-2">Google Drive link not available. Please check your server logs and environment variables.</span>
+                        </div>
                       )}
                     </div>
                     <p className="text-xs text-gray-500 mt-2 cursor-text">
-                      - Changes are automatically saved and synced with all room
-                      members
+                      - Changes are automatically saved and synced with all room members
                     </p>
                   </div>
                 </div>
