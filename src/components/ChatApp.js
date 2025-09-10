@@ -182,7 +182,7 @@ export default function ChatApp({
             disabled={!isConnected || inputMessage.trim() === ""}
             title="Send message"
             aria-label="Send message"
-            className="w-9 h-9 flex items-center cursor-pointer justify-center rounded-md bg-blue-500 hover:bg-blue-600 text-white disabled:bg-gray-300 disabled:text-gray-400"
+            className="w-9 h-9 flex items-center cursor-pointer justify-center rounded-md bg-blue-500 hover:bg-blue-600 text-white disabled:bg-gray-300 disabled:text-gray-400 relative r-0"
           >
             <svg
               className="w-5 h-5 rotate-90 transition-transform duration-300"
