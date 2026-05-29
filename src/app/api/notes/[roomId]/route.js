@@ -2,6 +2,32 @@ import { NextResponse } from 'next/server'
 import { MongoClient, ObjectId } from 'mongodb'
 import { google } from 'googleapis'
 
+const ALLOWED_ORIGINS = [
+  'http://localhost:3000',
+  'https://melomind-delta.vercel.app',
+]
+
+function getCorsOrigin(request) {
+  const origin = request.headers.get('origin')
+  return ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[1]
+}
+
+function withCors(response, request) {
+  response.headers.set('Access-Control-Allow-Origin', getCorsOrigin(request))
+  response.headers.set('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS')
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  response.headers.set('Vary', 'Origin')
+  return response
+}
+
+function corsJson(data, init, request) {
+  return withCors(NextResponse.json(data, init), request)
+}
+
+export async function OPTIONS(request) {
+  return withCors(new NextResponse(null, { status: 204 }), request)
+}
+
 function getGoogleEnvConfig() {
   const missing = []
 
@@ -126,12 +152,13 @@ export async function GET(request, { params }) {
     
     await client.close()
     
-    return NextResponse.json({ notes })
+    return corsJson({ notes }, undefined, request)
   } catch (error) {
     console.error('Error fetching notes:', error)
-    return NextResponse.json(
+    return corsJson(
       { error: 'Failed to fetch notes' },
-      { status: 500 }
+      { status: 500 },
+      request
     )
   }
 }
@@ -187,12 +214,13 @@ export async function POST(request, { params }) {
       // Don't fail the request if Drive sync fails
     }
 
-    return NextResponse.json({ note: insertedNote });
+    return corsJson({ note: insertedNote }, undefined, request)
   } catch (error) {
     console.error('Error adding note:', error);
-    return NextResponse.json(
+    return corsJson(
       { error: 'Failed to add note' },
-      { status: 500 }
+      { status: 500 },
+      request
     );
   }
 }
@@ -206,16 +234,18 @@ export async function DELETE(request, { params }) {
     const isAdmin = url.searchParams.get('isAdmin') === 'true'
     
     if (!isAdmin) {
-      return NextResponse.json(
+      return corsJson(
         { error: 'Only admins can delete notes' },
-        { status: 403 }
+        { status: 403 },
+        request
       )
     }
     
     if (!noteId) {
-      return NextResponse.json(
+      return corsJson(
         { error: 'Note ID is required' },
-        { status: 400 }
+        { status: 400 },
+        request
       )
     }
     
@@ -229,18 +259,20 @@ export async function DELETE(request, { params }) {
     await client.close()
     
     if (result.deletedCount === 0) {
-      return NextResponse.json(
+      return corsJson(
         { error: 'Note not found' },
-        { status: 404 }
+        { status: 404 },
+        request
       )
     }
     
-    return NextResponse.json({ message: 'Note deleted successfully' })
+    return corsJson({ message: 'Note deleted successfully' }, undefined, request)
   } catch (error) {
     console.error('Error deleting note:', error)
-    return NextResponse.json(
+    return corsJson(
       { error: 'Failed to delete note' },
-      { status: 500 }
+      { status: 500 },
+      request
     )
   }
 }

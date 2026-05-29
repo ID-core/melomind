@@ -1,6 +1,32 @@
 import { NextResponse } from "next/server";
 import { google } from "googleapis";
 
+const ALLOWED_ORIGINS = [
+  "http://localhost:3000",
+  "https://melomind-delta.vercel.app",
+];
+
+function getCorsOrigin(request) {
+  const origin = request.headers.get("origin");
+  return ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[1];
+}
+
+function withCors(response, request) {
+  response.headers.set("Access-Control-Allow-Origin", getCorsOrigin(request));
+  response.headers.set("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
+  response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  response.headers.set("Vary", "Origin");
+  return response;
+}
+
+function corsJson(data, init, request) {
+  return withCors(NextResponse.json(data, init), request);
+}
+
+export async function OPTIONS(request) {
+  return withCors(new NextResponse(null, { status: 204 }), request);
+}
+
 function getGoogleEnvConfig() {
   const missing = [];
 
@@ -156,17 +182,18 @@ export async function GET(request, { params }) {
 
     const content = contentResponse.data || "";
 
-    return NextResponse.json({
+    return corsJson({
       content: content,
       googleDocLink: docInfo.webViewLink,
       docId: docInfo.id,
       roomId: roomId,
-    });
+    }, undefined, request);
   } catch (error) {
     console.error("Error getting notes content:", error);
-    return NextResponse.json(
+    return corsJson(
       { error: "Failed to get notes content" },
-      { status: 500 }
+      { status: 500 },
+      request
     );
   }
 }
@@ -196,18 +223,19 @@ export async function POST(request, { params }) {
       },
     });
 
-    return NextResponse.json({
+    return corsJson({
       success: true,
       googleDocLink: docInfo.webViewLink,
       docId: docInfo.id,
       roomId: roomId,
       message: "Notes updated successfully",
-    });
+    }, undefined, request);
   } catch (error) {
     console.error("Error updating notes content:", error);
-    return NextResponse.json(
+    return corsJson(
       { error: "Failed to update notes content" },
-      { status: 500 }
+      { status: 500 },
+      request
     );
   }
 }
@@ -221,16 +249,18 @@ export async function DELETE(request) {
     const isAdmin = url.searchParams.get("isAdmin") === "true";
 
     if (!isAdmin) {
-      return NextResponse.json(
+      return corsJson(
         { error: "Only admins can delete notes" },
-        { status: 403 }
+        { status: 403 },
+        request
       );
     }
 
     if (!noteId) {
-      return NextResponse.json(
+      return corsJson(
         { error: "Note ID is required" },
-        { status: 400 }
+        { status: 400 },
+        request
       );
     }
 
@@ -239,12 +269,13 @@ export async function DELETE(request) {
       fileId: noteId,
     });
 
-    return NextResponse.json({ message: "Note deleted successfully" });
+    return corsJson({ message: "Note deleted successfully" }, undefined, request);
   } catch (error) {
     console.error("Error deleting note from Google Drive:", error);
-    return NextResponse.json(
+    return corsJson(
       { error: "Failed to delete note from Google Drive" },
-      { status: 500 }
+      { status: 500 },
+      request
     );
   }
 }
