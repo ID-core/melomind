@@ -1,17 +1,38 @@
 import { NextResponse } from "next/server";
 import { google } from "googleapis";
 
+function getGoogleEnvConfig() {
+  const missing = [];
+
+  if (!process.env.GOOGLE_CLIENT_ID) missing.push("GOOGLE_CLIENT_ID");
+  if (!process.env.GOOGLE_CLIENT_SECRET) missing.push("GOOGLE_CLIENT_SECRET");
+  if (!process.env.GOOGLE_REFRESH_TOKEN) missing.push("GOOGLE_REFRESH_TOKEN");
+
+  if (missing.length > 0) {
+    const message = `Missing Google Drive env vars: ${missing.join(", ")}`;
+    console.error(message);
+    throw new Error(message);
+  }
+
+  return {
+    clientId: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    refreshToken: process.env.GOOGLE_REFRESH_TOKEN,
+  };
+}
+
 // Helper function to create authenticated OAuth client
 function getAuthenticatedClient() {
+  const { clientId, clientSecret, refreshToken } = getGoogleEnvConfig();
   const oauth2Client = new google.auth.OAuth2(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
+    clientId,
+    clientSecret,
     "urn:ietf:wg:oauth:2.0:oob"
   );
 
   // Set refresh token
   oauth2Client.setCredentials({
-    refresh_token: process.env.GOOGLE_REFRESH_TOKEN,
+    refresh_token: refreshToken,
   });
 
   return oauth2Client;

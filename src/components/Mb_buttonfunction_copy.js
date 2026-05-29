@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import io from "socket.io-client";
+import { getApiUrl } from "../lib/apiClient";
 
 export default function Mb_buttonfunction({
   // Props passed from parent component
@@ -332,7 +333,7 @@ export default function Mb_buttonfunction({
   // Fetch Google Doc link when notes panel is opened
   useEffect(() => {
     if (isNotesOpen && roomId) {
-      fetch(`/api/keep-notes/${roomId}`)
+      fetch(getApiUrl(`/api/keep-notes/${roomId}`))
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data && data.googleDocLink) setGoogleDocLink(data.googleDocLink);
@@ -353,7 +354,7 @@ export default function Mb_buttonfunction({
       ) {
         try {
           if (!roomId) return;
-          const response = await fetch(`/api/keep-notes/${roomId}`, {
+          const response = await fetch(getApiUrl(`/api/keep-notes/${roomId}`), {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -850,7 +851,7 @@ export default function Mb_buttonfunction({
                             document.body.appendChild(loadingMsg);
 
                             const res = await fetch(
-                              `/api/keep-notes/${roomId}`
+                              getApiUrl(`/api/keep-notes/${roomId}`)
                             );
                             const data = await res.json();
 

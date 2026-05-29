@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { getApiUrl } from "../../../lib/apiClient";
 
 const AdminNotesPage = () => {
   const [allNotes, setAllNotes] = useState([]);
@@ -12,7 +13,7 @@ const AdminNotesPage = () => {
 
   const fetchAllNotes = async () => {
     try {
-      const response = await fetch("/api/admin/keep-notes");
+      const response = await fetch(getApiUrl("/api/admin/keep-notes"));
       if (response.ok) {
         const data = await response.json();
         setAllNotes(data.notes || []);
@@ -27,7 +28,7 @@ const AdminNotesPage = () => {
   const deleteNote = async (noteId, roomId) => {
     try {
       const response = await fetch(
-        `/api/keep-notes/${roomId}?noteId=${noteId}&isAdmin=true`,
+        `${getApiUrl(`/api/keep-notes/${roomId}`)}?noteId=${noteId}&isAdmin=true`,
         {
           method: "DELETE",
         }

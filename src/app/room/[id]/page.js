@@ -10,6 +10,7 @@ import BaseController from "../../../components/BaseController";
 import ChatApp from "../../../components/ChatApp";
 import Mb_buttonfunction from "../../../components/Mb_buttonfunction";
 import { ToastContainer, toast } from "react-toastify";
+import { getApiUrl } from "../../../lib/apiClient";
 
 const musicCategories = {
   rain: {
@@ -355,7 +356,7 @@ const Page = () => {
     const fetchNotesContent = async () => {
       try {
         setIsLoadingNotes(true);
-        const response = await fetch(`/api/keep-notes/${roomId}`);
+        const response = await fetch(getApiUrl(`/api/keep-notes/${roomId}`));
         if (response.ok) {
           const data = await response.json();
           // Only set notes if file exists and not deleted
@@ -396,7 +397,7 @@ const Page = () => {
       if (notesContent !== lastSavedNotes) {
         try {
           setIsSaving(true);
-          const response = await fetch(`/api/keep-notes/${roomId}`, {
+          const response = await fetch(getApiUrl(`/api/keep-notes/${roomId}`), {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -509,7 +510,7 @@ const Page = () => {
   const fetchNotesContent = useCallback(async () => {
     setIsLoadingNotes(true);
     try {
-      const response = await fetch(`/api/keep-notes/${roomId}`);
+      const response = await fetch(getApiUrl(`/api/keep-notes/${roomId}`));
       if (response.ok) {
         const data = await response.json();
         setNotesContent(data.content || "");
@@ -1141,7 +1142,9 @@ const Page = () => {
                                 loadingMsg.style.zIndex = "9999";
                                 document.body.appendChild(loadingMsg);
 
-                                const res = await fetch(`/api/keep-notes/${roomId}`);
+                                const res = await fetch(
+                                  getApiUrl(`/api/keep-notes/${roomId}`)
+                                );
                                 const data = await res.json();
 
                                 // Wait a short delay to ensure Drive sync
