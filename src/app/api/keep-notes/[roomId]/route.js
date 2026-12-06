@@ -189,30 +189,9 @@ export async function GET(request, { params }) {
       roomId: roomId,
     }, undefined, request);
   } catch (error) {
-    const errorCandidates = [
-      error?.response?.data?.error,
-      error?.response?.data?.error?.errors?.[0]?.reason,
-      error?.code,
-    ];
-    const errorCode = errorCandidates.find(
-      (candidate) =>
-        typeof candidate === "string" && /^[A-Za-z0-9_-]+$/.test(candidate)
-    ) || "GOOGLE_DRIVE_ERROR";
-    const upstreamStatus = Number(
-      error?.response?.status ?? error?.response?.data?.error?.code
-    );
-    const details = {
-      code: errorCode,
-      ...(Number.isInteger(upstreamStatus) &&
-      upstreamStatus >= 400 &&
-      upstreamStatus <= 599
-        ? { upstreamStatus }
-        : {}),
-    };
-
-    console.error("Error getting notes content:", details);
+    console.error("Error getting notes content:", error);
     return corsJson(
-      { error: "Failed to get notes content", ...details },
+      { error: "Failed to get notes content" },
       { status: 500 },
       request
     );

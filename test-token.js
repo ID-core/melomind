@@ -26,17 +26,24 @@ oauth2Client.setCredentials({
 try {
   const { token } = await oauth2Client.getAccessToken();
   if (!token) {
-    throw new Error('Google returned no access token.');
+    console.error('Google OAuth refresh failed: Google returned no access token.');
+    process.exitCode = 1;
+  } else {
+    console.log('Google OAuth refresh succeeded. Access token was not displayed.');
   }
-
-  console.log('Google OAuth refresh succeeded. Access token was not displayed.');
 } catch (error) {
-  const errorCode = error && typeof error === 'object' && 'code' in error
-    ? error.code
-    : undefined;
-  console.error(
-    'Google OAuth refresh failed.',
-    errorCode ? `Error code: ${errorCode}` : 'Check OAuth settings and connectivity.'
-  );
+  const providerError = error?.response?.data?.error;
+  const providerCode =
+    typeof providerError === 'string'
+      ? providerError
+      : providerError?.errors?.[0]?.reason;
+  const errorCode =
+    typeof providerCode === 'string' && /^[A-Za-z0-9_-]+$/.test(providerCode)
+      ? providerCode
+      : 'unknown';
+  const status = error?.response?.status;
+  const statusText = Number.isInteger(status) ? ` (HTTP ${status})` : '';
+
+  console.error(`Google OAuth refresh failed: ${errorCode}${statusText}.`);
   process.exitCode = 1;
 }

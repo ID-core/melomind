@@ -55,8 +55,25 @@ rl.question('\nEnter the code from that page here: ', async (code) => {
 
     await writeFile(envPath, updatedEnvFile);
     console.log('Updated GOOGLE_REFRESH_TOKEN in .env.local. Keep that file private.');
-  } catch {
-    console.error('OAuth refresh-token generation failed. Check OAuth settings and local file permissions.');
+  } catch (error) {
+    const responseError = error?.response?.data?.error;
+    const providerCode =
+      typeof responseError === 'string'
+        ? responseError
+        : responseError?.errors?.[0]?.reason;
+    const errorCode =
+      error?.message === 'Google did not return a refresh token.'
+        ? 'NO_REFRESH_TOKEN'
+        : typeof providerCode === 'string' && /^[A-Za-z0-9_-]+$/.test(providerCode)
+          ? providerCode
+          : typeof error?.code === 'string' &&
+              /^[A-Za-z0-9_-]+$/.test(error.code)
+            ? error.code
+            : 'unknown';
+    const status = error?.response?.status;
+    const statusText = Number.isInteger(status) ? ` (HTTP ${status})` : '';
+
+    console.error(`OAuth refresh-token generation failed: ${errorCode}${statusText}.`);
     process.exitCode = 1;
   } finally {
     rl.close();
